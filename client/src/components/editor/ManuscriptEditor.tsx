@@ -50,7 +50,8 @@ export function ManuscriptEditor({
     updateSceneDraft,
     updateSceneMeta,
     openEntity,
-    setReadabilityFlesch
+    setReadabilityFlesch,
+    clearJumpToMatch
   } = useProjectStore();
 
   const [showFindBar, setShowFindBar] = useState(false);
@@ -60,6 +61,9 @@ export function ManuscriptEditor({
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadedSceneIdRef = useRef<string | null>(null);
   const analysisTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastHandledJumpSeqRef = useRef<number | null>(null);
+  const runAnalysisRef = useRef<(activeRange?: { from: number; to: number } | null) => void>(() => {});
+  const projectLanguage = project?.language ?? 'de';
 
   const chapterMeta = project?.chapters.find((c) => c.scenes.some((s) => s.id === activeSceneId));
   const sceneMeta = chapterMeta?.scenes.find((s) => s.id === activeSceneId);
@@ -95,6 +99,7 @@ export function ManuscriptEditor({
     if (!editor || !activeScene) return;
     if (loadedSceneIdRef.current !== activeScene.id) {
       loadedSceneIdRef.current = activeScene.id;
+      lastHandledJumpSeqRef.current = null;
       editor.commands.setContent(activeScene.content ?? { type: 'doc', content: [{ type: 'paragraph' }] }, false);
     }
   }, [editor, activeScene]);
@@ -102,19 +107,24 @@ export function ManuscriptEditor({
   // Run style analysis & update ProseMirror decorations (debounced)
   const runAnalysisAndDecorate = useCallback(
     (activeRange?: { from: number; to: number } | null) => {
-      if (!editor || !project) return;
+      if (!editor) return;
       const { text } = extractDocumentTextWithMap(editor.state.doc);
-      const result = analyzeStyle(text, project.language, settings.styleConfig);
+      const result = analyzeStyle(text, projectLanguage, settings.styleConfig);
       onAnalysisChange(result);
       setReadabilityFlesch(result.readability.fleschScore);
 
       const tr = editor.state.tr
+        .setMeta('addToHistory', false)
         .setMeta(styleDecorationsKey, { matches: result.matches, activeRange })
         .setMeta(entityDecorationsKey, database.entities);
       editor.view.dispatch(tr);
     },
-    [editor, project, settings.styleConfig, database.entities, onAnalysisChange, setReadabilityFlesch]
+    [editor, projectLanguage, settings.styleConfig, database.entities, onAnalysisChange, setReadabilityFlesch]
   );
+
+  useEffect(() => {
+    runAnalysisRef.current = runAnalysisAndDecorate;
+  }, [runAnalysisAndDecorate]);
 
   useEffect(() => {
     if (!editor || !activeScene) return;
@@ -127,16 +137,19 @@ export function ManuscriptEditor({
     };
   }, [editor, activeScene?.id, activeScene?.plainText, settings.styleConfig, database.entities, runAnalysisAndDecorate]);
 
-  // Jump to match from style panel
+  // Jump to match from style panel (execute each jump request at most once)
   useEffect(() => {
-    if (!editor || !jumpTarget) return;
+    if (!editor || !jumpTarget || lastHandledJumpSeqRef.current === jumpTarget.seq) return;
+    lastHandledJumpSeqRef.current = jumpTarget.seq;
+    clearJumpToMatch();
+
     const { spans } = extractDocumentTextWithMap(editor.state.doc);
     const mapped = mapPlainRangeToPm(spans, jumpTarget.from, jumpTarget.to, editor.state.doc.content.size);
     if (!mapped) return;
 
     editor.chain().focus().setTextSelection({ from: mapped.from, to: mapped.to }).scrollIntoView().run();
-    runAnalysisAndDecorate({ from: jumpTarget.from, to: jumpTarget.to });
-  }, [editor, jumpTarget, runAnalysisAndDecorate]);
+    runAnalysisRef.current({ from: jumpTarget.from, to: jumpTarget.to });
+  }, [editor, jumpTarget, clearJumpToMatch]);
 
   // Register plain-text replacement callback (for LanguageTool suggestions)
   useEffect(() => {

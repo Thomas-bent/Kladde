@@ -48,6 +48,7 @@ interface ProjectStoreState {
   openEntity: (entityId: string) => void;
   setReadabilityFlesch: (score: number) => void;
   requestJumpToMatch: (from: number, to: number) => void;
+  clearJumpToMatch: () => void;
 
   updateSceneDraft: (patch: Partial<Pick<SceneDocument, 'content' | 'plainText' | 'stickyNotes' | 'comments'>>) => void;
   updateSceneMeta: (sceneId: string, patch: Partial<SceneMeta>) => void;
@@ -119,7 +120,8 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
         snapshots: snapsRes.snapshots,
         assets: assetsRes.assets,
         saveStatus: 'saved',
-        loading: false
+        loading: false,
+        jumpToMatch: null
       });
 
       useAppStore.getState().setActiveView('editor');
@@ -145,7 +147,8 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
       boards: [],
       snapshots: [],
       assets: [],
-      saveStatus: 'saved'
+      saveStatus: 'saved',
+      jumpToMatch: null
     });
     useAppStore.getState().setActiveView('hub');
   },
@@ -201,7 +204,7 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
     }
     try {
       const doc = await api.getScene(state.project.id, sceneId);
-      set({ activeSceneId: sceneId, activeScene: doc, saveStatus: 'saved' });
+      set({ activeSceneId: sceneId, activeScene: doc, saveStatus: 'saved', jumpToMatch: null });
       if (switchView) {
         useAppStore.getState().setActiveView('editor');
       }
@@ -218,6 +221,7 @@ export const useProjectStore = create<ProjectStoreState>((set, get) => ({
 
   setReadabilityFlesch: (score) => set({ readabilityFlesch: score }),
   requestJumpToMatch: (from, to) => set({ jumpToMatch: { from, to, seq: Date.now() } }),
+  clearJumpToMatch: () => set({ jumpToMatch: null }),
 
   updateSceneDraft: (patch) => {
     const { project, activeScene, sceneTextIndex } = get();
