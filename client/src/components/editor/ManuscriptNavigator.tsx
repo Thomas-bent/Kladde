@@ -1,0 +1,263 @@
+import { useState } from 'react';
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent
+} from '@dnd-kit/core';
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
+  ChevronDown,
+  ChevronRight,
+  FolderPlus,
+  GripVertical,
+  Plus,
+  Trash2
+} from 'lucide-react';
+import { SCENE_STATUS_COLORS, todayIsoDate, type ChapterMeta, type SceneMeta } from '@kladde/shared';
+import { useProjectStore } from '../../store/useProjectStore';
+
+function SortableSceneItem({
+  scene,
+  active,
+  onOpen,
+  onDelete
+}: {
+  scene: SceneMeta;
+  active: boolean;
+  onOpen: () => void;
+  onDelete: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: scene.id
+  });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.55 : 1
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className={`nav-scene-row ${active ? 'active' : ''}`} onClick={onOpen}>
+      <span className="drag-handle" {...attributes} {...listeners} onClick={(e) => e.stopPropagation()}>
+        <GripVertical size={12} />
+      </span>
+      <span
+        className="status-dot"
+        style={{ background: SCENE_STATUS_COLORS[scene.status] }}
+        title={`Status: ${scene.status}`}
+      />
+      <span className="nav-scene-title" title={scene.title}>
+        {scene.title}
+      </span>
+      <span className="nav-word-count">{scene.wordCount}</span>
+      <button
+        className="icon-btn"
+        style={{ height: 18, minWidth: 18, padding: 0, opacity: 0.45 }}
+        title="Szene löschen"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (window.confirm(`Szene „${scene.title}“ wirklich löschen?`)) onDelete();
+        }}
+      >
+        <Trash2 size={11} />
+      </button>
+    </div>
+  );
+}
+
+export function ManuscriptNavigator() {
+  const {
+    project,
+    activeSceneId,
+    openScene,
+    addChapter,
+    addScene,
+    deleteScene,
+    deleteChapter,
+    replaceChapters,
+    updateChapterMeta
+  } = useProjectStore();
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
+  if (!project) return null;
+
+  const totalWords = project.chapters.flatMap((c) => c.scenes).reduce((acc, s) => acc + s.wordCount, 0);
+  const todayWords = project.writingLog[todayIsoDate()] ?? 0;
+  const totalPct = project.wordGoal > 0 ? Math.min(100, Math.round((totalWords / project.wordGoal) * 100)) : 0;
+  const dailyPct = project.dailyWordGoal > 0 ? Math.min(100, Math.round((todayWords / project.dailyWordGoal) * 100)) : 0;
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const activeId = String(active.id);
+    const overId = String(over.id);
+
+    const chapters: ChapterMeta[] = project.chapters.map((c) => ({ ...c, scenes: [...c.scenes] }));
+    let srcChIdx = -1;
+    let srcScIdx = -1;
+    let dstChIdx = -1;
+    let dstScIdx = -1;
+
+    chapters.forEach((ch, ci) => {
+      const si = ch.scenes.findIndex((s) => s.id === activeId);
+      if (si >= 0) {
+        srcChIdx = ci;
+        srcScIdx = si;
+      }
+      const di = ch.scenes.findIndex((s) => s.id === overId);
+      if (di >= 0) {
+        dstChIdx = ci;
+        dstScIdx = di;
+      }
+    });
+
+    if (srcChIdx < 0 || dstChIdx < 0) return;
+
+    if (srcChIdx === dstChIdx) {
+      chapters[srcChIdx].scenes = arrayMove(chapters[srcChIdx].scenes, srcScIdx, dstScIdx);
+    } else {
+      const [moved] = chapters[srcChIdx].scenes.splice(srcScIdx, 1);
+      chapters[dstChIdx].scenes.splice(dstScIdx, 0, moved);
+    }
+
+    void replaceChapters(chapters);
+  };
+
+  return (
+    <aside className="navigator-pane">
+      <div className="pane-header">
+        <span>Manuskript</span>
+        <div style={{ display: 'flex', gap: 2 }}>
+          <button
+            className="icon-btn"
+            style={{ height: 24, minWidth: 24, padding: 0 }}
+            title="Neues Kapitel anlegen"
+            onClick={() => void addChapter()}
+          >
+            <FolderPlus size={14} />
+          </button>
+        </div>
+      </div>
+
+      <div className="nav-goals">
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+            <span>Projektziel</span>
+            <strong>
+              {totalWords.toLocaleString('de-DE')} / {project.wordGoal.toLocaleString('de-DE')}
+            </strong>
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${totalPct}%` }} />
+          </div>
+        </div>
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+            <span>Heute</span>
+            <strong>
+              {todayWords.toLocaleString('de-DE')} / {project.dailyWordGoal.toLocaleString('de-DE')}
+            </strong>
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${dailyPct}%`, background: 'var(--accent-teal)' }} />
+          </div>
+        </div>
+      </div>
+
+      <div className="nav-tree">
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          {project.chapters.map((chapter) => {
+            const isCollapsed = collapsed[chapter.id];
+            const chWords = chapter.scenes.reduce((a, s) => a + s.wordCount, 0);
+            return (
+              <div key={chapter.id} className="nav-chapter">
+                <div className="nav-chapter-row">
+                  <button
+                    className="icon-btn"
+                    style={{ height: 20, minWidth: 20, padding: 0 }}
+                    onClick={() => setCollapsed((s) => ({ ...s, [chapter.id]: !s[chapter.id] }))}
+                  >
+                    {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                  </button>
+                  {editingChapterId === chapter.id ? (
+                    <input
+                      autoFocus
+                      className="input"
+                      style={{ padding: '2px 5px', fontSize: 12 }}
+                      value={chapter.title}
+                      onChange={(e) => updateChapterMeta(chapter.id, { title: e.target.value })}
+                      onBlur={() => setEditingChapterId(null)}
+                      onKeyDown={(e) => e.key === 'Enter' && setEditingChapterId(null)}
+                    />
+                  ) : (
+                    <span
+                      className="nav-chapter-title"
+                      title="Doppelklick zum Umbenennen"
+                      onDoubleClick={() => setEditingChapterId(chapter.id)}
+                    >
+                      {chapter.title}
+                    </span>
+                  )}
+                  <span className="nav-word-count">{chWords}</span>
+                  <button
+                    className="icon-btn"
+                    style={{ height: 20, minWidth: 20, padding: 0 }}
+                    title="Neue Szene hinzufügen"
+                    onClick={async () => {
+                      const created = await addScene(chapter.id);
+                      if (created) await openScene(created.id, false);
+                    }}
+                  >
+                    <Plus size={12} />
+                  </button>
+                  {project.chapters.length > 1 && (
+                    <button
+                      className="icon-btn"
+                      style={{ height: 20, minWidth: 20, padding: 0, opacity: 0.45 }}
+                      title="Kapitel entfernen"
+                      onClick={() => {
+                        if (window.confirm(`Kapitel „${chapter.title}“ inkl. Zuordnung entfernen?`)) {
+                          void deleteChapter(chapter.id);
+                        }
+                      }}
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  )}
+                </div>
+
+                {!isCollapsed && (
+                  <SortableContext
+                    items={chapter.scenes.map((s) => s.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="nav-scenes">
+                      {chapter.scenes.map((sc) => (
+                        <SortableSceneItem
+                          key={sc.id}
+                          scene={sc}
+                          active={sc.id === activeSceneId}
+                          onOpen={() => void openScene(sc.id, false)}
+                          onDelete={() => void deleteScene(sc.id)}
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                )}
+              </div>
+            );
+          })}
+        </DndContext>
+      </div>
+    </aside>
+  );
+}

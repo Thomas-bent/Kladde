@@ -1,0 +1,25 @@
+{
+  "name": "kladde",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lokales Schreibprogramm für Roman- und Buchprojekte (offline, ohne KI)",
+  "workspaces": [
+    "packages/*",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @kladde/shared",
+    "dev": "npm run build:shared && concurrently -n api,web -c blue,green \"npm run dev -w @kladde/server\" \"npm run dev -w @kladde/client\"",
+    "build": "npm run build -w @kladde/shared && npm run build -w @kladde/server && npm run build -w @kladde/client",
+    "typecheck": "npm run typecheck -w @kladde/shared && npm run typecheck -w @kladde/server && npm run typecheck -w @kladde/client",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

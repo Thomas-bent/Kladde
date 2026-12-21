@@ -1,0 +1,141 @@
+/* Satz- & Druckvorschau inkl. @media print für PDF-Export */
+
+.print-preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: var(--bg-app);
+  display: flex;
+  flex-direction: column;
+}
+
+.print-preview-toolbar {
+  padding: 10px 18px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.print-preview-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 20px 80px;
+  display: flex;
+  justify-content: center;
+}
+
+.print-document {
+  background: #ffffff;
+  color: #1a1815;
+  box-shadow: var(--shadow-lg);
+  padding: 22mm 20mm;
+  font-family: var(--font-serif);
+  font-size: 11pt;
+  line-height: 1.5;
+  width: 210mm;
+  min-height: 297mm;
+}
+
+.print-document.preset-a5 {
+  width: 148mm;
+  min-height: 210mm;
+  padding: 18mm 15mm;
+  font-size: 10pt;
+  line-height: 1.45;
+}
+
+.print-document.preset-normseite {
+  width: 210mm;
+  padding: 25mm 30mm;
+  font-family: var(--font-mono);
+  font-size: 12pt;
+  line-height: 2;
+}
+
+.print-title-page {
+  min-height: 180mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  page-break-after: always;
+}
+
+.print-chapter {
+  page-break-before: always;
+}
+
+.print-chapter h1 {
+  font-size: 20pt;
+  text-align: center;
+  margin: 0 0 18pt;
+}
+
+.print-document.preset-normseite .print-chapter h1 {
+  font-size: 13pt;
+  text-align: left;
+}
+
+.print-scene-sep {
+  text-align: center;
+  letter-spacing: 0.45em;
+  margin: 16pt 0;
+  color: #666;
+}
+
+.print-paragraph {
+  margin: 0 0 6pt;
+  text-align: justify;
+  hyphens: auto;
+}
+
+.print-document.preset-normseite .print-paragraph {
+  text-align: left;
+  margin: 0;
+}
+
+@media print {
+  body,
+  html,
+  #root {
+    background: #ffffff !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .app-shell,
+  .print-preview-toolbar,
+  .toast-container {
+    display: none !important;
+  }
+
+  .print-preview-overlay {
+    position: static !important;
+    background: #ffffff !important;
+    display: block !important;
+  }
+
+  .print-preview-scroll {
+    padding: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .print-document,
+  .print-document.preset-a5,
+  .print-document.preset-normseite {
+    box-shadow: none !important;
+    width: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+
+  @page {
+    margin: 22mm 20mm;
+  }
+}

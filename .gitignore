@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+app-settings.json
+projects/
+.DS_Store
+Thumbs.db
