@@ -35,13 +35,80 @@ function createWindow(serverUrl: string): BrowserWindow {
     title: 'Kladde',
     icon: ICON_PATH,
     backgroundColor: '#f3efe6',
-    autoHideMenuBar: false,
+    frame: false,
+    autoHideMenuBar: true,
+    thickFrame: true,
     webPreferences: {
       preload: PRELOAD_PATH,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       additionalArguments: [`--kladde-version=${app.getVersion()}`]
+    }
+  });
+
+  win.setMenuBarVisibility(false);
+  win.removeMenu();
+
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+
+    const hasPrimaryMod = input.control || input.meta;
+    const key = input.key.toLowerCase();
+
+    if (key === 'f5' && !hasPrimaryMod && !input.alt) {
+      event.preventDefault();
+      if (input.shift) {
+        win.webContents.reloadIgnoringCache();
+      } else {
+        win.webContents.reload();
+      }
+      return;
+    }
+
+    if (hasPrimaryMod && !input.alt && key === 'r') {
+      event.preventDefault();
+      if (input.shift) {
+        win.webContents.reloadIgnoringCache();
+      } else {
+        win.webContents.reload();
+      }
+      return;
+    }
+
+    if (hasPrimaryMod && !input.alt && (input.key === '=' || input.key === '+' || input.code === 'NumpadAdd')) {
+      event.preventDefault();
+      win.webContents.setZoomLevel(Math.min(win.webContents.getZoomLevel() + 0.5, 5));
+      return;
+    }
+
+    if (hasPrimaryMod && !input.alt && (input.key === '-' || input.key === '_' || input.code === 'NumpadSubtract')) {
+      event.preventDefault();
+      win.webContents.setZoomLevel(Math.max(win.webContents.getZoomLevel() - 0.5, -5));
+      return;
+    }
+
+    if (hasPrimaryMod && !input.alt && !input.shift && (input.key === '0' || input.code === 'Numpad0')) {
+      event.preventDefault();
+      win.webContents.setZoomLevel(0);
+      return;
+    }
+
+    if (!app.isPackaged && hasPrimaryMod && input.shift && !input.alt && key === 'i') {
+      event.preventDefault();
+      win.webContents.toggleDevTools();
+    }
+  });
+
+  win.on('maximize', () => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('kladde:window-maximized', true);
+    }
+  });
+
+  win.on('unmaximize', () => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('kladde:window-maximized', false);
     }
   });
 
@@ -69,26 +136,47 @@ function createWindow(serverUrl: string): BrowserWindow {
   return win;
 }
 
-function buildGermanMenu(serverUrl: string): Menu {
+function buildMacAppMenu(serverUrl: string): Menu {
   const template: MenuItemConstructorOptions[] = [
     {
-      label: 'Datei',
+      label: 'Kladde',
       submenu: [
         {
+          label: 'Über Kladde',
+          click: () => {
+            const parent = BrowserWindow.getFocusedWindow() ?? mainWindow ?? undefined;
+            const message = `Kladde v${app.getVersion()}`;
+            const detail =
+              'Lokales Schreibprogramm für Roman- und Buchprojekte.\n100 % offline, ohne KI, datenschutzfreundlich auf deinem Rechner.';
+            if (parent) {
+              void dialog.showMessageBox(parent, {
+                type: 'info',
+                title: 'Über Kladde',
+                message,
+                detail,
+                buttons: ['OK']
+              });
+            } else {
+              void dialog.showMessageBox({
+                type: 'info',
+                title: 'Über Kladde',
+                message,
+                detail,
+                buttons: ['OK']
+              });
+            }
+          }
+        },
+        { type: 'separator' },
+        {
           label: 'Neues Fenster',
-          accelerator: 'CmdOrCtrl+N',
+          accelerator: 'Cmd+N',
           click: () => {
             createWindow(serverUrl);
           }
         },
         { type: 'separator' },
-        {
-          label: 'Beenden',
-          accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Alt+F4',
-          click: () => {
-            app.quit();
-          }
-        }
+        { role: 'quit', label: 'Kladde beenden' }
       ]
     },
     {
@@ -123,37 +211,6 @@ function buildGermanMenu(serverUrl: string): Menu {
               { role: 'toggleDevTools' as const, label: 'Entwicklerwerkzeuge' }
             ])
       ]
-    },
-    {
-      label: 'Hilfe',
-      submenu: [
-        {
-          label: 'Über Kladde',
-          click: () => {
-            const parent = BrowserWindow.getFocusedWindow() ?? mainWindow ?? undefined;
-            const message = `Kladde v${app.getVersion()}`;
-            const detail =
-              'Lokales Schreibprogramm für Roman- und Buchprojekte.\n100 % offline, ohne KI, datenschutzfreundlich auf deinem Rechner.';
-            if (parent) {
-              void dialog.showMessageBox(parent, {
-                type: 'info',
-                title: 'Über Kladde',
-                message,
-                detail,
-                buttons: ['OK']
-              });
-            } else {
-              void dialog.showMessageBox({
-                type: 'info',
-                title: 'Über Kladde',
-                message,
-                detail,
-                buttons: ['OK']
-              });
-            }
-          }
-        }
-      ]
     }
   ];
 
@@ -161,6 +218,29 @@ function buildGermanMenu(serverUrl: string): Menu {
 }
 
 function registerIpcHandlers(): void {
+  ipcMain.handle('kladde:window-minimize', (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.minimize();
+  });
+
+  ipcMain.handle('kladde:window-toggle-maximize', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.isDestroyed()) return false;
+    if (win.isMaximized()) {
+      win.unmaximize();
+    } else {
+      win.maximize();
+    }
+    return Boolean(win.isMaximized());
+  });
+
+  ipcMain.handle('kladde:window-close', (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.close();
+  });
+
+  ipcMain.handle('kladde:window-is-maximized', (event) => {
+    return Boolean(BrowserWindow.fromWebContents(event.sender)?.isMaximized());
+  });
+
   ipcMain.handle('kladde:select-directory', async () => {
     const parent = BrowserWindow.getFocusedWindow() ?? mainWindow ?? undefined;
     const options: Electron.OpenDialogOptions = {
@@ -204,7 +284,11 @@ async function bootstrap(): Promise<void> {
   });
 
   registerIpcHandlers();
-  Menu.setApplicationMenu(buildGermanMenu(serverHandle.url));
+  if (process.platform === 'darwin') {
+    Menu.setApplicationMenu(buildMacAppMenu(serverHandle.url));
+  } else {
+    Menu.setApplicationMenu(null);
+  }
   mainWindow = createWindow(serverHandle.url);
 }
 

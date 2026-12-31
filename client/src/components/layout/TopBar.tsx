@@ -1,20 +1,25 @@
+import { useEffect, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
   Clock,
+  Copy,
   Download,
   Feather,
   Home,
   LayoutGrid,
   Maximize2,
+  Minus,
   Moon,
   Save,
   Search,
   Settings,
   Sparkles,
+  Square,
   Sun,
   Table2,
-  Users
+  Users,
+  X
 } from 'lucide-react';
 import type { ThemeMode } from '@kladde/shared';
 import { useAppStore, type ActiveView } from '../../store/useAppStore';
@@ -42,6 +47,15 @@ const THEME_LABELS: Record<ThemeMode, string> = {
   dark: 'Dunkelmodus'
 };
 
+interface KladdeDesktopApi {
+  isDesktop?: boolean;
+  minimizeWindow?: () => Promise<void>;
+  toggleMaximizeWindow?: () => Promise<boolean>;
+  closeWindow?: () => Promise<void>;
+  isWindowMaximized?: () => Promise<boolean>;
+  onMaximizedChange?: (listener: (maximized: boolean) => void) => () => void;
+}
+
 export function TopBar() {
   const {
     settings,
@@ -54,6 +68,31 @@ export function TopBar() {
     updateSettings
   } = useAppStore();
   const { project, closeProject, createSnapshotNow } = useProjectStore();
+  const desktopApi = (window as unknown as { kladdeDesktop?: KladdeDesktopApi }).kladdeDesktop;
+  const isDesktop = Boolean(desktopApi?.isDesktop);
+  const [isMaximized, setIsMaximized] = useState(false);
+
+  useEffect(() => {
+    if (!isDesktop || !desktopApi) return;
+    let active = true;
+    if (desktopApi.isWindowMaximized) {
+      void desktopApi
+        .isWindowMaximized()
+        .then((maximized) => {
+          if (active) setIsMaximized(Boolean(maximized));
+        })
+        .catch(() => {
+          // Ignore if desktop window IPC is unavailable during teardown
+        });
+    }
+    const unsubscribe = desktopApi.onMaximizedChange?.((maximized) => {
+      if (active) setIsMaximized(Boolean(maximized));
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [isDesktop, desktopApi]);
 
   const cycleTheme = () => {
     void updateSettings({ theme: NEXT_THEME[settings.theme] });
@@ -66,7 +105,7 @@ export function TopBar() {
   };
 
   return (
-    <header className="topbar">
+    <header className={`topbar${isDesktop ? ' topbar-desktop' : ''}`}>
       <div className="topbar-left">
         <button
           className="icon-btn"
@@ -154,6 +193,45 @@ export function TopBar() {
         >
           <Settings size={15} />
         </button>
+        {isDesktop && (
+          <div className="window-controls" role="group" aria-label="Fenstersteuerung">
+            <button
+              type="button"
+              className="window-btn"
+              aria-label="Minimieren"
+              title="Minimieren"
+              onClick={() => void desktopApi?.minimizeWindow?.()}
+            >
+              <Minus size={14} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              className="window-btn"
+              aria-label={isMaximized ? 'Wiederherstellen' : 'Maximieren'}
+              title={isMaximized ? 'Wiederherstellen' : 'Maximieren'}
+              onClick={() => {
+                void desktopApi
+                  ?.toggleMaximizeWindow?.()
+                  .then((maximized) => setIsMaximized(Boolean(maximized)));
+              }}
+            >
+              {isMaximized ? (
+                <Copy size={12} strokeWidth={1.75} />
+              ) : (
+                <Square size={12} strokeWidth={1.75} />
+              )}
+            </button>
+            <button
+              type="button"
+              className="window-btn window-btn-close"
+              aria-label="Schließen"
+              title="Schließen"
+              onClick={() => void desktopApi?.closeWindow?.()}
+            >
+              <X size={15} strokeWidth={1.75} />
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );
