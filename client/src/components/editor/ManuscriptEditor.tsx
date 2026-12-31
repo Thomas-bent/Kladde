@@ -47,9 +47,11 @@ export function ManuscriptEditor({
     project,
     activeSceneId,
     activeScene,
+    sceneContentVersion,
     database,
     updateSceneDraft,
     updateSceneMeta,
+    splitActiveSceneAtBlock,
     openEntity,
     setReadabilityFlesch,
     clearJumpToMatch
@@ -190,15 +192,16 @@ export function ManuscriptEditor({
     };
   }, []);
 
-  // Load new scene content when switching scenes
+  // Load new scene content when switching scenes or after an external replace (e.g. merge)
   useEffect(() => {
     if (!editor || !activeScene) return;
-    if (loadedSceneIdRef.current !== activeScene.id) {
-      loadedSceneIdRef.current = activeScene.id;
+    const loadKey = `${activeScene.id}:${sceneContentVersion}`;
+    if (loadedSceneIdRef.current !== loadKey) {
+      loadedSceneIdRef.current = loadKey;
       lastHandledJumpSeqRef.current = null;
       editor.commands.setContent(activeScene.content ?? { type: 'doc', content: [{ type: 'paragraph' }] }, false);
     }
-  }, [editor, activeScene]);
+  }, [editor, activeScene, sceneContentVersion]);
 
   // Run style analysis & update ProseMirror decorations (debounced)
   const runAnalysisAndDecorate = useCallback(
@@ -320,6 +323,28 @@ export function ManuscriptEditor({
     pushToast('Kommentar hinzugefügt.', 'success');
   };
 
+  const handleSplitScene = () => {
+    if (!editor || !activeScene) return;
+    const topLevelCount = editor.state.doc.childCount;
+    if (topLevelCount < 2) {
+      pushToast('Zum Teilen benötigt die Szene mindestens zwei Absätze.', 'info');
+      return;
+    }
+    const { $from } = editor.state.selection;
+    const blockIndex = $from.index(0);
+    const isAtBlockStart =
+      $from.depth >= 1 && $from.parentOffset === 0 && ($from.depth === 1 || $from.index(1) === 0);
+    const splitAfterIndex = isAtBlockStart && blockIndex > 0 ? blockIndex - 1 : blockIndex;
+    if (splitAfterIndex >= topLevelCount - 1) {
+      pushToast(
+        'Setze den Cursor vor den letzten Absatz oder an dessen Anfang, um die Szene hier zu teilen.',
+        'info'
+      );
+      return;
+    }
+    void splitActiveSceneAtBlock(splitAfterIndex);
+  };
+
   const handleFindNext = () => {
     if (!editor || !findQuery) return;
     const { text, spans } = extractDocumentTextWithMap(editor.state.doc);
@@ -409,6 +434,7 @@ export function ManuscriptEditor({
           setSmartQuotesEnabled(true);
         }}
         onAddComment={handleAddComment}
+        onSplitScene={handleSplitScene}
       />
 
       {showFindBar && (

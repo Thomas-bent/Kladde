@@ -12,8 +12,10 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   ChevronDown,
   ChevronRight,
+  Copy,
   FolderPlus,
   GripVertical,
+  Merge,
   Plus,
   Trash2
 } from 'lucide-react';
@@ -22,13 +24,19 @@ import { useProjectStore } from '../../store/useProjectStore';
 
 function SortableSceneItem({
   scene,
+  nextSceneTitle,
   active,
   onOpen,
+  onDuplicate,
+  onMergeNext,
   onDelete
 }: {
   scene: SceneMeta;
+  nextSceneTitle?: string;
   active: boolean;
   onOpen: () => void;
+  onDuplicate: () => void;
+  onMergeNext?: () => void;
   onDelete: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -55,17 +63,55 @@ function SortableSceneItem({
         {scene.title}
       </span>
       <span className="nav-word-count">{scene.wordCount}</span>
-      <button
-        className="icon-btn"
-        style={{ height: 18, minWidth: 18, padding: 0, opacity: 0.45 }}
-        title="Szene löschen"
-        onClick={(e) => {
-          e.stopPropagation();
-          if (window.confirm(`Szene „${scene.title}“ wirklich löschen?`)) onDelete();
-        }}
-      >
-        <Trash2 size={11} />
-      </button>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+        <button
+          type="button"
+          className="icon-btn"
+          style={{ height: 18, minWidth: 18, padding: 0, opacity: 0.45 }}
+          title="Szene duplizieren"
+          aria-label="Szene duplizieren"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDuplicate();
+          }}
+        >
+          <Copy size={11} />
+        </button>
+        {onMergeNext && nextSceneTitle && (
+          <button
+            type="button"
+            className="icon-btn"
+            style={{ height: 18, minWidth: 18, padding: 0, opacity: 0.45 }}
+            title="Mit nächster Szene zusammenführen"
+            aria-label="Mit nächster Szene zusammenführen"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (
+                window.confirm(
+                  `Szene „${scene.title}“ mit der nächsten Szene „${nextSceneTitle}“ zusammenführen?`
+                )
+              ) {
+                onMergeNext();
+              }
+            }}
+          >
+            <Merge size={11} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="icon-btn"
+          style={{ height: 18, minWidth: 18, padding: 0, opacity: 0.45 }}
+          title="Szene löschen"
+          aria-label="Szene löschen"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (window.confirm(`Szene „${scene.title}“ wirklich löschen?`)) onDelete();
+          }}
+        >
+          <Trash2 size={11} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -77,6 +123,8 @@ export function ManuscriptNavigator() {
     openScene,
     addChapter,
     addScene,
+    duplicateScene,
+    mergeSceneWithNext,
     deleteScene,
     deleteChapter,
     replaceChapters,
@@ -241,15 +289,23 @@ export function ManuscriptNavigator() {
                     strategy={verticalListSortingStrategy}
                   >
                     <div className="nav-scenes">
-                      {chapter.scenes.map((sc) => (
-                        <SortableSceneItem
-                          key={sc.id}
-                          scene={sc}
-                          active={sc.id === activeSceneId}
-                          onOpen={() => void openScene(sc.id, false)}
-                          onDelete={() => void deleteScene(sc.id)}
-                        />
-                      ))}
+                      {chapter.scenes.map((sc, idx) => {
+                        const nextScene = chapter.scenes[idx + 1];
+                        return (
+                          <SortableSceneItem
+                            key={sc.id}
+                            scene={sc}
+                            nextSceneTitle={nextScene?.title}
+                            active={sc.id === activeSceneId}
+                            onOpen={() => void openScene(sc.id, false)}
+                            onDuplicate={() => void duplicateScene(sc.id)}
+                            onMergeNext={
+                              nextScene ? () => void mergeSceneWithNext(sc.id) : undefined
+                            }
+                            onDelete={() => void deleteScene(sc.id)}
+                          />
+                        );
+                      })}
                     </div>
                   </SortableContext>
                 )}
