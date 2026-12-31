@@ -7,6 +7,14 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-31
+
+### Hinzugefügt
+
+- **EPUB-3-E-Book-Export & Word-Import (`.docx`)**: Standardkonformer EPUB-3-Export (unkomprimierter `mimetype`, `nav.xhtml`/`toc.ncx`, Buch-CSS, Kapitel-XHTML) sowie `.docx`-Import-Assistent mit Kapitel-/Szenen-Vorschau.
+- **Projekt-Papierkorb (Soft-Delete & Wiederherstellung)**: Gelöschte Szenen werden inklusive Text, Klemmbrett-Notizen und Kommentaren in `trash.json` gesichert und lassen sich über den Papierkorb im Navigator wiederherstellen oder endgültig löschen.
+- **Geteilte Ansicht (Referenz-Pane im Editor)**: Einblendbare Seitenansicht neben dem Manuskript-Editor für beliebige Referenz-Szenen (inkl. Klemmbrett-Notizen) oder Datenbank-Steckbriefe (Figuren, Orte, Gegenstände, Recherche).
+
 ## [1.5.0] - 2026-12-31
 
 ### Hinzugefügt
@@ -73,7 +81,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Thomas-bent/Kladde/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Thomas-bent/Kladde/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Thomas-bent/Kladde/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Thomas-bent/Kladde/compare/v1.2.0...v1.3.0
