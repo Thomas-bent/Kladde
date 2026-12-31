@@ -123,6 +123,39 @@ export async function maybeCreateAutoSnapshot(projectId: string): Promise<void> 
   await createSnapshot(projectId, 'Automatisches Backup', 'auto');
 }
 
+/** Auto-snapshot promises currently running in the background (all projects). */
+const pendingAutoSnapshots = new Set<Promise<void>>();
+/** Per-project in-flight lock so at most one auto-snapshot runs per project at a time. */
+const inFlightAutoSnapshots = new Map<string, Promise<void>>();
+
+/**
+ * Fire-and-forget auto-snapshot. Never rejects, never runs twice concurrently for the same
+ * project, and is tracked so callers (e.g. tests, shutdown) can await completion via
+ * `waitForPendingAutoSnapshots()`.
+ */
+export function scheduleAutoSnapshot(projectId: string): void {
+  if (inFlightAutoSnapshots.has(projectId)) return;
+
+  const task: Promise<void> = maybeCreateAutoSnapshot(projectId)
+    .catch(() => {
+      // Background auto-backup failures must never affect the request that triggered them.
+    })
+    .finally(() => {
+      pendingAutoSnapshots.delete(task);
+      if (inFlightAutoSnapshots.get(projectId) === task) {
+        inFlightAutoSnapshots.delete(projectId);
+      }
+    });
+
+  inFlightAutoSnapshots.set(projectId, task);
+  pendingAutoSnapshots.add(task);
+}
+
+/** Resolves once every currently scheduled background auto-snapshot has settled. */
+export async function waitForPendingAutoSnapshots(): Promise<void> {
+  await Promise.allSettled(Array.from(pendingAutoSnapshots));
+}
+
 export async function restoreSnapshot(projectId: string, snapshotId: string): Promise<SnapshotMeta> {
   assertSafeId(snapshotId, 'Snapshot-ID');
   const dir = await getProjectDir(projectId);

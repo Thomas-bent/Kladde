@@ -33,7 +33,7 @@ import {
   summarizeProject
 } from '../services/storageService.js';
 import { seedDemoProjectWithStatus } from '../services/demoProjectService.js';
-import { maybeCreateAutoSnapshot } from '../services/snapshotService.js';
+import { scheduleAutoSnapshot } from '../services/snapshotService.js';
 import { trashRouter } from './trash.js';
 
 export const projectsRouter = Router();
@@ -150,7 +150,7 @@ projectsRouter.put('/:id/scenes/:sceneId', async (req, res, next) => {
     const parsed = sceneDocumentSchema.parse({ ...req.body, id: req.params.sceneId });
     const result = await saveScene(req.params.id, parsed);
     // Fire-and-forget auto-backup check
-    maybeCreateAutoSnapshot(req.params.id).catch(() => {});
+    scheduleAutoSnapshot(req.params.id);
     res.json(result);
   } catch (err) {
     next(err);

@@ -6,6 +6,7 @@ import request from 'supertest';
 import { createApp } from '../app.js';
 import { sanitizeWinAnsi } from '../services/pdfService.js';
 import { saveSettings, setSettingsFilePathForTests } from '../services/settingsService.js';
+import { waitForPendingAutoSnapshots } from '../services/snapshotService.js';
 
 function binaryParser(res: NodeJS.ReadableStream, cb: (err: Error | null, body: Buffer) => void) {
   const chunks: Buffer[] = [];
@@ -25,7 +26,7 @@ describe('PDF Export API & Service', () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kladde-pdf-test-'));
     projectsDir = path.join(tmpDir, 'projects');
     setSettingsFilePathForTests(path.join(tmpDir, 'app-settings.json'));
-    await saveSettings({ projectsRootDir: projectsDir });
+    await saveSettings({ projectsRootDir: projectsDir, autoBackupIntervalMinutes: 0 });
 
     const demoRes = await request(app).post('/api/projects/demo');
     expect(demoRes.status).toBe(201);
@@ -110,7 +111,8 @@ describe('PDF Export API & Service', () => {
 
   afterAll(async () => {
     setSettingsFilePathForTests(null);
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await waitForPendingAutoSnapshots();
+    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it('preserves German WinAnsi characters and sanitizes unsupported Unicode', () => {

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { saveSettings, setSettingsFilePathForTests } from '../services/settingsService.js';
+import { waitForPendingAutoSnapshots } from '../services/snapshotService.js';
 import { MAX_SCENE_REVISIONS } from '../services/sceneRevisionService.js';
 
 describe('Scene Revisions API (/api/projects/:id/scenes/:sceneId/revisions)', () => {
@@ -21,6 +22,7 @@ describe('Scene Revisions API (/api/projects/:id/scenes/:sceneId/revisions)', ()
 
   afterAll(async () => {
     setSettingsFilePathForTests(null);
+    await waitForPendingAutoSnapshots();
     await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
