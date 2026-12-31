@@ -1,24 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, FileText, GitCompareArrows, History, Printer, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
 import type { ParsedImportBook, SnapshotMeta } from '@kladde/shared';
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
-import { PrintPreview } from './PrintPreview';
+import { PrintPreview, triggerBlobDownload, type PrintPreset } from './PrintPreview';
 import { SnapshotDiffModal } from './SnapshotDiffModal';
 
 type SubTab = 'export' | 'import' | 'backups';
+type ExportJobKey = 'pdf-a4' | 'pdf-a5' | 'pdf-normseite' | 'docx-book' | 'docx-normseite' | 'md' | null;
 
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
+const triggerDownload = triggerBlobDownload;
 
 export function ExportImportView() {
   const { pushToast, loadProjects } = useAppStore();
@@ -37,10 +29,41 @@ export function ExportImportView() {
   const [selectedChapterIds, setSelectedChapterIds] = useState<string[]>(
     project?.chapters.map((c) => c.id) ?? []
   );
+  const prevProjectIdRef = useRef<string | null>(project?.id ?? null);
+  const prevChapterIdsRef = useRef<Set<string>>(new Set(project?.chapters.map((c) => c.id) ?? []));
   const [includeTitlePage, setIncludeTitlePage] = useState(true);
   const [includeSceneTitles, setIncludeSceneTitles] = useState(false);
   const [includeFrontmatter, setIncludeFrontmatter] = useState(true);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [exportingKey, setExportingKey] = useState<ExportJobKey>(null);
+
+  useEffect(() => {
+    if (!project) {
+      prevProjectIdRef.current = null;
+      prevChapterIdsRef.current = new Set();
+      setSelectedChapterIds([]);
+      return;
+    }
+
+    const currentIds = project.chapters.map((c) => c.id);
+    const currentSet = new Set(currentIds);
+
+    if (prevProjectIdRef.current !== project.id) {
+      prevProjectIdRef.current = project.id;
+      prevChapterIdsRef.current = currentSet;
+      setSelectedChapterIds(currentIds);
+      return;
+    }
+
+    const prevSet = prevChapterIdsRef.current;
+    const addedIds = currentIds.filter((id) => !prevSet.has(id));
+    prevChapterIdsRef.current = currentSet;
+
+    setSelectedChapterIds((prev) => {
+      const kept = prev.filter((id) => currentSet.has(id));
+      return addedIds.length > 0 ? [...kept, ...addedIds] : kept;
+    });
+  }, [project?.id, project?.chapters]);
 
   // Import state
   const [importFilename, setImportFilename] = useState('');
@@ -60,9 +83,20 @@ export function ExportImportView() {
     );
   };
 
+  const ensureChaptersSelected = (): boolean => {
+    if (selectedChapterIds.length === 0) {
+      pushToast('Bitte mindestens ein Kapitel für den Export auswählen.', 'error');
+      return false;
+    }
+    return true;
+  };
+
   const handleDocxExport = async (format: 'book' | 'normseite') => {
-    await flushAllSaves();
+    if (!ensureChaptersSelected()) return;
+    const jobKey: ExportJobKey = format === 'normseite' ? 'docx-normseite' : 'docx-book';
+    setExportingKey(jobKey);
     try {
+      await flushAllSaves();
       const { blob, filename } = await api.downloadDocx(project.id, {
         format,
         includeTitlePage,
@@ -73,12 +107,43 @@ export function ExportImportView() {
       pushToast(`DOCX (${format === 'normseite' ? 'Normseite' : 'Buchformat'}) erstellt.`, 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'DOCX-Export fehlgeschlagen.', 'error');
+    } finally {
+      setExportingKey(null);
     }
   };
 
-  const handleMarkdownExport = async () => {
-    await flushAllSaves();
+  const handlePdfExport = async (preset: PrintPreset) => {
+    if (!ensureChaptersSelected()) return;
+    const jobKey: ExportJobKey = `pdf-${preset}`;
+    setExportingKey(jobKey);
     try {
+      await flushAllSaves();
+      const { blob, filename } = await api.downloadPdf(project.id, {
+        preset,
+        includeTitlePage,
+        includeSceneTitles,
+        chapterIds: selectedChapterIds
+      });
+      triggerDownload(blob, filename);
+      const label = preset === 'normseite' ? 'Normseite 30×60' : preset === 'a5' ? 'Taschenbuch A5' : 'DIN A4';
+      pushToast(`PDF (${label}) erstellt.`, 'success');
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'PDF-Export fehlgeschlagen.', 'error');
+    } finally {
+      setExportingKey(null);
+    }
+  };
+
+  const handleOpenPrintPreview = () => {
+    if (!ensureChaptersSelected()) return;
+    setShowPrintPreview(true);
+  };
+
+  const handleMarkdownExport = async () => {
+    if (!ensureChaptersSelected()) return;
+    setExportingKey('md');
+    try {
+      await flushAllSaves();
       const { blob, filename } = await api.downloadMarkdown(project.id, {
         includeFrontmatter,
         includeSceneTitles: true,
@@ -88,6 +153,8 @@ export function ExportImportView() {
       pushToast('Markdown-Export abgeschlossen.', 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Markdown-Export fehlgeschlagen.', 'error');
+    } finally {
+      setExportingKey(null);
     }
   };
 
@@ -188,11 +255,11 @@ export function ExportImportView() {
                     Native `.docx`-Datei für Lektorat, Verlage oder eigene Weiterverarbeitung — als Buchmanuskript oder Normseite 30×60 nach VG Wort.
                   </p>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button className="btn btn-primary" onClick={() => void handleDocxExport('book')}>
-                      <Download size={14} /> Buchformat
+                    <button className="btn btn-primary" disabled={exportingKey !== null} onClick={() => void handleDocxExport('book')}>
+                      <Download size={14} /> {exportingKey === 'docx-book' ? 'Wird erstellt…' : 'Buchformat'}
                     </button>
-                    <button className="btn" onClick={() => void handleDocxExport('normseite')}>
-                      <Download size={14} /> Normseite 30×60
+                    <button className="btn" disabled={exportingKey !== null} onClick={() => void handleDocxExport('normseite')}>
+                      <Download size={14} /> {exportingKey === 'docx-normseite' ? 'Wird erstellt…' : 'Normseite 30×60'}
                     </button>
                   </div>
                 </div>
@@ -202,11 +269,22 @@ export function ExportImportView() {
                     <Printer size={18} color="var(--accent)" /> PDF / Druckansicht
                   </div>
                   <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', flex: 1 }}>
-                    Öffnet die optimierte Satzvorschau (DIN A4, Taschenbuch A5 oder Normseite 30×60) zum direkten Drucken oder „Als PDF speichern“.
+                    Direkter Download als druckfertige PDF-Datei (DIN A4, Taschenbuch A5 oder Normseite 30×60) oder über die interaktive Satzvorschau drucken.
                   </p>
-                  <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => setShowPrintPreview(true)}>
-                    <Printer size={14} /> Druckvorschau öffnen
-                  </button>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button className="btn btn-primary" disabled={exportingKey !== null} onClick={() => void handlePdfExport('a4')}>
+                      <Download size={14} /> {exportingKey === 'pdf-a4' ? 'Wird erstellt…' : 'DIN A4'}
+                    </button>
+                    <button className="btn" disabled={exportingKey !== null} onClick={() => void handlePdfExport('a5')}>
+                      <Download size={14} /> {exportingKey === 'pdf-a5' ? 'Wird erstellt…' : 'Taschenbuch A5'}
+                    </button>
+                    <button className="btn" disabled={exportingKey !== null} onClick={() => void handlePdfExport('normseite')}>
+                      <Download size={14} /> {exportingKey === 'pdf-normseite' ? 'Wird erstellt…' : 'Normseite 30×60'}
+                    </button>
+                    <button className="btn" disabled={exportingKey !== null} onClick={handleOpenPrintPreview}>
+                      <Printer size={14} /> Druckvorschau öffnen
+                    </button>
+                  </div>
                 </div>
 
                 <div className="card-box" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -216,8 +294,8 @@ export function ExportImportView() {
                   <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', flex: 1 }}>
                     Saubere UTF-8-Markdown-Datei mit optionalem Metadaten-Header und Szenentrennern (`* * *`) für Archivierung & Pandoc.
                   </p>
-                  <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => void handleMarkdownExport()}>
-                    <Download size={14} /> Markdown laden
+                  <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} disabled={exportingKey !== null} onClick={() => void handleMarkdownExport()}>
+                    <Download size={14} /> {exportingKey === 'md' ? 'Wird erstellt…' : 'Markdown laden'}
                   </button>
                 </div>
               </div>

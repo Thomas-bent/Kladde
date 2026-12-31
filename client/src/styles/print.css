@@ -99,12 +99,29 @@
   margin: 0;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 22mm 20mm;
+}
+
+@page a5 {
+  size: A5 portrait;
+  margin: 18mm 15mm;
+}
+
+@page normseite {
+  size: A4 portrait;
+  margin: 25mm 30mm;
+}
+
 @media print {
-  body,
   html,
-  #root {
+  body {
     background: #ffffff !important;
     height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     overflow: visible !important;
   }
 
@@ -114,16 +131,27 @@
     display: none !important;
   }
 
+  body:has(> .print-preview-overlay) > #root {
+    display: none !important;
+  }
+
   .print-preview-overlay {
     position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
     background: #ffffff !important;
     display: block !important;
   }
 
   .print-preview-scroll {
     padding: 0 !important;
+    margin: 0 !important;
     overflow: visible !important;
     display: block !important;
+    height: auto !important;
+    flex: none !important;
   }
 
   .print-document,
@@ -133,9 +161,42 @@
     width: auto !important;
     min-height: 0 !important;
     padding: 0 !important;
+    margin: 0 !important;
   }
 
-  @page {
-    margin: 22mm 20mm;
+  .print-document.preset-a5 {
+    page: a5;
+  }
+
+  .print-document.preset-normseite {
+    page: normseite;
+  }
+
+  .print-title-page {
+    min-height: 0 !important;
+    padding-top: 28% !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-chapter {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .print-chapter:first-child {
+    break-before: auto;
+    page-break-before: auto;
+  }
+
+  .print-chapter h1,
+  .print-chapter h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .print-paragraph {
+    orphans: 3;
+    widows: 3;
   }
 }
