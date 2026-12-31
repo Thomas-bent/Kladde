@@ -11,8 +11,17 @@ import {
   type TipTapNode
 } from '@kladde/shared';
 import { writeFileAtomic } from './settingsService.js';
-import { ensureProjectSubdirs, generateUniqueProjectId, getProjectDir, listProjects } from './storageService.js';
+import { ensureProjectSubdirs, generateUniqueProjectId, getProject, getProjectDir, listProjects } from './storageService.js';
 import { createSnapshot } from './snapshotService.js';
+
+export const DEMO_PROJECT_ID = 'schatten-ueber-dem-nebelhafen';
+
+export interface SeedDemoProjectResult {
+  project: ProjectMeta;
+  created: boolean;
+}
+
+let inFlightDemoSeed: Promise<ProjectMeta> | null = null;
 
 function makeDoc(paragraphs: string[]): { content: TipTapNode; plainText: string } {
   return {
@@ -27,14 +36,67 @@ function makeDoc(paragraphs: string[]): { content: TipTapNode; plainText: string
   };
 }
 
+async function getExistingDemoProject(): Promise<ProjectMeta | null> {
+  try {
+    return await getProject(DEMO_PROJECT_ID);
+  } catch (err) {
+    if ((err as { status?: number })?.status === 404) {
+      return null;
+    }
+    throw err;
+  }
+}
+
 export async function ensureDemoProjectIfEmpty(): Promise<ProjectMeta | null> {
   const existing = await listProjects();
   if (existing.length > 0) return null;
-  return seedDemoProject();
+  const { project, created } = await seedDemoProjectWithStatus();
+  return created ? project : null;
 }
 
-export async function seedDemoProject(): Promise<ProjectMeta> {
-  const id = await generateUniqueProjectId('Schatten über dem Nebelhafen');
+export async function seedDemoProjectWithStatus(options?: { forceNew?: boolean }): Promise<SeedDemoProjectResult> {
+  const forceNew = options?.forceNew === true;
+
+  if (forceNew) {
+    const project = await createDemoProjectOnDisk(true);
+    return { project, created: true };
+  }
+
+  if (inFlightDemoSeed) {
+    const project = await inFlightDemoSeed;
+    return { project, created: false };
+  }
+
+  let created = false;
+  const seedPromise = (async () => {
+    const existing = await getExistingDemoProject();
+    if (existing) {
+      return existing;
+    }
+    created = true;
+    return createDemoProjectOnDisk(false);
+  })();
+
+  inFlightDemoSeed = seedPromise;
+  try {
+    const project = await seedPromise;
+    return { project, created };
+  } finally {
+    if (inFlightDemoSeed === seedPromise) {
+      inFlightDemoSeed = null;
+    }
+  }
+}
+
+export async function seedDemoProject(options?: { forceNew?: boolean }): Promise<ProjectMeta> {
+  const { project } = await seedDemoProjectWithStatus(options);
+  return project;
+}
+
+async function createDemoProjectOnDisk(forceNew: boolean): Promise<ProjectMeta> {
+  const id = forceNew
+    ? await generateUniqueProjectId('Schatten über dem Nebelhafen')
+    : DEMO_PROJECT_ID;
   const dir = await getProjectDir(id);
   await ensureProjectSubdirs(dir);
   const now = new Date().toISOString();
