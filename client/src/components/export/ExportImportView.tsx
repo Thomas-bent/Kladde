@@ -4,6 +4,7 @@ import type { ParsedImportBook, SnapshotMeta } from '@kladde/shared';
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
+import { ExposeExportCard } from './ExposeExportCard';
 import { PrintPreview, triggerBlobDownload, type PrintPreset } from './PrintPreview';
 import { SnapshotDiffModal } from './SnapshotDiffModal';
 
@@ -299,6 +300,8 @@ export function ExportImportView() {
                   </button>
                 </div>
               </div>
+
+              <ExposeExportCard project={project} />
             </>
           )}
 
