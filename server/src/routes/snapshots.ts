@@ -5,6 +5,7 @@ import {
   listSnapshots,
   restoreSnapshot
 } from '../services/snapshotService.js';
+import { diffSnapshotAgainstCurrent } from '../services/snapshotDiffService.js';
 
 export const snapshotsRouter = Router({ mergeParams: true });
 
@@ -23,6 +24,16 @@ snapshotsRouter.post('/', async (req, res, next) => {
     const label = String(req.body?.label ?? 'Manueller Snapshot');
     const snap = await createSnapshot(projectId, label, 'manual');
     res.status(201).json(snap);
+  } catch (err) {
+    next(err);
+  }
+});
+
+snapshotsRouter.get('/:snapId/diff', async (req, res, next) => {
+  try {
+    const params = req.params as Record<string, string>;
+    const diff = await diffSnapshotAgainstCurrent(params.id, params.snapId);
+    res.json(diff);
   } catch (err) {
     next(err);
   }

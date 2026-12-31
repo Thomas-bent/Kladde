@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Download, FileText, History, Printer, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
-import type { ParsedImportBook } from '@kladde/shared';
+import { Download, FileText, GitCompareArrows, History, Printer, RotateCcw, Save, Trash2, Upload } from 'lucide-react';
+import type { ParsedImportBook, SnapshotMeta } from '@kladde/shared';
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { PrintPreview } from './PrintPreview';
+import { SnapshotDiffModal } from './SnapshotDiffModal';
 
 type SubTab = 'export' | 'import' | 'backups';
 
@@ -49,6 +50,7 @@ export function ExportImportView() {
 
   // Snapshot state
   const [snapLabel, setSnapLabel] = useState('');
+  const [diffSnapshot, setDiffSnapshot] = useState<SnapshotMeta | null>(null);
 
   if (!project) return null;
 
@@ -306,6 +308,12 @@ export function ExportImportView() {
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button
                         className="btn btn-sm"
+                        onClick={() => setDiffSnapshot(snap)}
+                      >
+                        <GitCompareArrows size={12} /> Vergleichen
+                      </button>
+                      <button
+                        className="btn btn-sm"
                         onClick={() => {
                           if (
                             window.confirm(
@@ -350,6 +358,18 @@ export function ExportImportView() {
           includeTitlePage={includeTitlePage}
           includeSceneTitles={includeSceneTitles}
           onClose={() => setShowPrintPreview(false)}
+        />
+      )}
+
+      {diffSnapshot && (
+        <SnapshotDiffModal
+          projectId={project.id}
+          snapshot={diffSnapshot}
+          onClose={() => setDiffSnapshot(null)}
+          onRestore={async (snap) => {
+            await restoreSnapshotById(snap.id);
+            setDiffSnapshot(null);
+          }}
         />
       )}
     </div>
