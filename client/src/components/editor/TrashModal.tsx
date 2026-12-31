@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FileText,
   MessageSquare,
@@ -54,6 +54,11 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
   const flushAllSaves = useProjectStore((s) => s.flushAllSaves);
   const pushToast = useAppStore((s) => s.pushToast);
 
+  const onChangedRef = useRef(onChanged);
+  useEffect(() => {
+    onChangedRef.current = onChanged;
+  }, [onChanged]);
+
   const loadItems = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -66,7 +71,7 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
       const data = (await res.json()) as { items?: TrashedSceneItem[] };
       const list = Array.isArray(data.items) ? data.items : [];
       setItems(list);
-      onChanged?.(list.length);
+      onChangedRef.current?.(list.length);
     } catch (err) {
       setError(
         `Papierkorb konnte nicht geladen werden: ${err instanceof Error ? err.message : String(err)}`
@@ -74,7 +79,7 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
     } finally {
       setLoading(false);
     }
-  }, [projectId, onChanged]);
+  }, [projectId]);
 
   useEffect(() => {
     void loadItems();
@@ -106,7 +111,7 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
       const data = (await res.json()) as { project: ProjectMeta; restoredScene: SceneMeta };
       setItems((prev) => {
         const next = prev.filter((x) => x.trashId !== item.trashId);
-        onChanged?.(next.length);
+        onChangedRef.current?.(next.length);
         return next;
       });
       await openProject(projectId);
@@ -143,7 +148,7 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
       }
       setItems((prev) => {
         const next = prev.filter((x) => x.trashId !== item.trashId);
-        onChanged?.(next.length);
+        onChangedRef.current?.(next.length);
         return next;
       });
       pushToast(`Szene „${item.sceneMeta.title}“ endgültig gelöscht.`, 'info');
@@ -159,11 +164,11 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
 
   const handleEmptyTrash = async () => {
     if (items.length === 0) return;
-    if (
-      !window.confirm(
-        `Alle ${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'} im Papierkorb endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.`
-      )
-    ) {
+    const confirmMessage =
+      items.length === 1
+        ? 'Den Eintrag im Papierkorb endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.'
+        : `Alle ${items.length} Einträge im Papierkorb endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.`;
+    if (!window.confirm(confirmMessage)) {
       return;
     }
     setEmptying(true);
@@ -176,7 +181,7 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
         throw new Error(data?.error ?? `HTTP ${res.status}`);
       }
       setItems([]);
-      onChanged?.(0);
+      onChangedRef.current?.(0);
       pushToast('Papierkorb geleert.', 'info');
     } catch (err) {
       pushToast(

@@ -390,7 +390,7 @@ export function ManuscriptNavigator() {
             setTrashOpen(false);
             void refreshTrashCount();
           }}
-          onChanged={(count) => setTrashCount(count)}
+          onChanged={setTrashCount}
         />
       )}
     </aside>
