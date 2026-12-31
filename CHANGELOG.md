@@ -7,6 +7,21 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-31
+
+### Behoben
+
+- **Mehrfach-Erzeugung von Beispielprojekten**: Im Hauptmenü können durch schnelles Mehrfachklicken oder parallele Anfragen keine doppelten Beispielprojekte mehr entstehen (synchroner Server-Mutex + Duplikatschutz + Frontend-In-Flight-Sperre sowie Umschalten auf *„Beispielprojekt öffnen“*, sobald eines vorhanden ist).
+- **Leerer PDF-/Druckexport**: Die Druckvorschau wird nun über ein React-Portal direkt in `document.body` außerhalb von `.app-shell` gerendert, ergänzt um korrigierte `@media print`-Regeln für vollständige, nicht leere Ausdrucke.
+- **Kapitelauswahl & Blob-Download im Export**: Veraltete Kapitelauswahl nach einem Projektwechsel wird nun sauber synchronisiert, und Blob-URLs werden erst verzögert freigegeben (`URL.revokeObjectURL`), damit Downloads zuverlässig abgeschlossen werden.
+
+### Hinzugefügt
+
+- **Nativer serverseitiger PDF-Export**: Direkter PDF-Download über `pdfkit` für die Formate *DIN A4*, *Taschenbuch A5* und *Normseite 30×60*.
+- **Schreib-Sprint-Timer**: Neues Widget in der Statusleiste mit Voreinstellungen (15 / 25 / 45 Min) oder freier Dauer, optionalem Wortziel und Fortschrittsanzeige.
+- **Tastenkürzel-Übersicht**: Ein neues Modal mit allen wichtigen Tastenkürzeln, aufrufbar über `Shift+?` (außerhalb von Eingabefeldern und Editor).
+- **Suche & Sortierung im Projekt-Hub**: Projekte im Hauptmenü lassen sich nun durchsuchen und sortieren.
+
 ## [1.2.0] - 2026-12-31
 
 ### Hinzugefügt
@@ -42,7 +57,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Thomas-bent/Kladde/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Thomas-bent/Kladde/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Thomas-bent/Kladde/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Thomas-bent/Kladde/releases/tag/v1.0.0
