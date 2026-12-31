@@ -255,6 +255,7 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
                 style={{ textAlign: 'left', borderLeft: `3px solid ${CAT_COLORS[m.category]}` }}
                 onClick={() => onJumpToRange(m.from, m.to)}
                 onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     onJumpToRange(m.from, m.to);
@@ -276,6 +277,7 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
                         e.stopPropagation();
                         ignoreWord(m.text);
                       }}
+                      onKeyDown={(e) => e.stopPropagation()}
                     >
                       <EyeOff size={11} />
                       Wort ignorieren
