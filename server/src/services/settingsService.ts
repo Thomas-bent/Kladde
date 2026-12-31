@@ -14,7 +14,8 @@ export function setSettingsFilePathForTests(filePath: string | null): void {
 }
 
 export function getSettingsFilePath(): string {
-  return customSettingsPath ?? path.join(REPO_ROOT, 'app-settings.json');
+  const envPath = process.env.KLADDE_SETTINGS_PATH?.trim();
+  return customSettingsPath ?? (envPath ? path.resolve(envPath) : path.join(REPO_ROOT, 'app-settings.json'));
 }
 
 export async function writeFileAtomic(targetPath: string, content: string | Buffer): Promise<void> {
@@ -25,7 +26,8 @@ export async function writeFileAtomic(targetPath: string, content: string | Buff
 }
 
 export async function loadSettings(): Promise<AppSettings> {
-  const defaultRoot = path.join(REPO_ROOT, 'projects');
+  const envDefaultRoot = process.env.KLADDE_DEFAULT_PROJECTS_DIR?.trim();
+  const defaultRoot = envDefaultRoot ? path.resolve(envDefaultRoot) : path.join(REPO_ROOT, 'projects');
   const filePath = getSettingsFilePath();
 
   try {

@@ -1,0 +1,23 @@
+{
+  "name": "@kladde/desktop",
+  "version": "1.6.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.preload.json && node --input-type=module -e \"import fs from 'node:fs'; fs.renameSync('dist/preload.js', 'dist/preload.cjs');\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.preload.json --noEmit",
+    "generate-icon": "node scripts/generate-icon.mjs"
+  },
+  "dependencies": {
+    "@kladde/server": "*",
+    "@kladde/shared": "*",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.5",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}
