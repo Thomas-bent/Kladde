@@ -78,6 +78,46 @@ describe('German style analysis engine', () => {
     expect(result.counts.repetition).toBe(0);
   });
 
+  it('detects consecutive repeated sentence starts under repetition category', () => {
+    const text = 'Er ging zur Tür. Er lauschte einen Moment. Er öffnete sie langsam.';
+    const result = analyzeStyle(text, 'de', DEFAULT_STYLE_CONFIG);
+    const sentStarts = result.matches.filter((m) => m.id.startsWith('sentstart_'));
+
+    expect(sentStarts).toHaveLength(2);
+    expect(sentStarts.every((m) => m.category === 'repetition')).toBe(true);
+    expect(sentStarts[0].message).toBe('Wiederholter Satzanfang („Er“)');
+    expect(text.slice(sentStarts[0].from, sentStarts[0].to)).toBe('Er');
+    expect(text.slice(sentStarts[1].from, sentStarts[1].to)).toBe('Er');
+    expect(sentStarts[0].suggestion).toContain('2. Satz in Folge');
+    expect(sentStarts[1].suggestion).toContain('3. Satz in Folge');
+  });
+
+  it('does not flag non-consecutive identical sentence starts', () => {
+    const text = 'Er ging zur Tür. Der Wind heulte draußen. Er atmete tief durch.';
+    const result = analyzeStyle(text, 'de', DEFAULT_STYLE_CONFIG);
+    const sentStarts = result.matches.filter((m) => m.id.startsWith('sentstart_'));
+    expect(sentStarts).toHaveLength(0);
+  });
+
+  it('handles punctuation, quotes, ignoredWords and English for sentence-start repetitions', () => {
+    const quoted = '„Sie wartete?“ „Sie rief!“';
+    const quotedRes = analyzeStyle(quoted, 'de', DEFAULT_STYLE_CONFIG);
+    const quotedHits = quotedRes.matches.filter((m) => m.id.startsWith('sentstart_'));
+    expect(quotedHits).toHaveLength(1);
+    expect(quoted.slice(quotedHits[0].from, quotedHits[0].to)).toBe('Sie');
+
+    const ignoredRes = analyzeStyle('Er ging. Er blieb. Er sah.', 'de', {
+      ...DEFAULT_STYLE_CONFIG,
+      ignoredWords: ['er']
+    });
+    expect(ignoredRes.matches.filter((m) => m.id.startsWith('sentstart_'))).toHaveLength(0);
+
+    const enRes = analyzeStyle('She ran away. She hid inside.', 'en', DEFAULT_STYLE_CONFIG);
+    const enHits = enRes.matches.filter((m) => m.id.startsWith('sentstart_'));
+    expect(enHits).toHaveLength(1);
+    expect(enHits[0].message).toBe('Repeated sentence start ("She")');
+  });
+
   it('returns empty matches when style analysis is disabled', () => {
     const result = analyzeStyle('Eigentlich irgendwie sehr ruhig.', 'de', {
       ...DEFAULT_STYLE_CONFIG,

@@ -3,6 +3,7 @@ import {
   AlignCenter,
   AlignJustify,
   AlignLeft,
+  AlignVerticalJustifyCenter,
   Bold,
   FileText,
   Heading2,
@@ -22,15 +23,22 @@ import {
   Undo2
 } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
+import type { SmartQuoteStyle } from './extensions/smartQuotes';
 
 interface EditorToolbarProps {
   editor: Editor | null;
   showNavigator: boolean;
   showInspector: boolean;
   showFindBar: boolean;
+  typewriterMode: boolean;
+  smartQuotesEnabled: boolean;
+  smartQuoteStyle: SmartQuoteStyle;
   onToggleNavigator: () => void;
   onToggleInspector: () => void;
   onToggleFindBar: () => void;
+  onToggleTypewriter: () => void;
+  onToggleSmartQuotes: () => void;
+  onChangeSmartQuoteStyle: (style: SmartQuoteStyle) => void;
   onAddComment: () => void;
 }
 
@@ -39,9 +47,15 @@ export function EditorToolbar({
   showNavigator,
   showInspector,
   showFindBar,
+  typewriterMode,
+  smartQuotesEnabled,
+  smartQuoteStyle,
   onToggleNavigator,
   onToggleInspector,
   onToggleFindBar,
+  onToggleTypewriter,
+  onToggleSmartQuotes,
+  onChangeSmartQuoteStyle,
   onAddComment
 }: EditorToolbarProps) {
   const { settings, updateSettings } = useAppStore();
@@ -190,6 +204,54 @@ export function EditorToolbar({
       </button>
 
       <div style={{ flex: 1 }} />
+
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+        <button
+          type="button"
+          className={`icon-btn ${smartQuotesEnabled ? 'active' : ''}`}
+          title={
+            smartQuotesEnabled
+              ? 'Typografische Anführungszeichen & Gedankenstriche aktiv (klicken zum Deaktivieren)'
+              : 'Typografische Anführungszeichen deaktiviert (klicken zum Aktivieren)'
+          }
+          onClick={onToggleSmartQuotes}
+          style={{ fontFamily: 'var(--font-serif)', fontSize: 12.5, padding: '0 6px' }}
+        >
+          {smartQuoteStyle === 'german' ? '„…“' : '»…«'}
+        </button>
+        <select
+          aria-label="Anführungszeichen-Stil"
+          title="Stil der typografischen Anführungszeichen wählen"
+          value={smartQuoteStyle}
+          onChange={(e) => onChangeSmartQuoteStyle(e.target.value as SmartQuoteStyle)}
+          style={{
+            height: 28,
+            fontSize: 11.5,
+            fontFamily: 'var(--font-serif)',
+            padding: '0 4px',
+            borderRadius: 6,
+            border: '1px solid var(--border)',
+            background: 'var(--bg-elevated)',
+            color: 'var(--text-primary)',
+            opacity: smartQuotesEnabled ? 1 : 0.55,
+            cursor: 'pointer'
+          }}
+        >
+          <option value="german">„…“</option>
+          <option value="guillemets">»…«</option>
+        </select>
+      </div>
+      <div className="toolbar-sep" />
+
+      <button
+        type="button"
+        className={`icon-btn ${typewriterMode ? 'active' : ''}`}
+        title="Schreibmaschinen-Modus: aktive Zeile vertikal zentrieren"
+        onClick={onToggleTypewriter}
+      >
+        <AlignVerticalJustifyCenter size={14} />
+        <span style={{ fontSize: 11.5 }}>Schreibmaschine</span>
+      </button>
 
       {isPaper && (
         <button

@@ -18,6 +18,7 @@ import { EditorToolbar } from './EditorToolbar';
 import { KlemmbrettPanel } from './KlemmbrettPanel';
 import { EntityHoverCard } from './EntityHoverCard';
 import { CommentMark } from './extensions/commentMark';
+import { SmartQuotesExtension, type SmartQuoteStyle } from './extensions/smartQuotes';
 import { StyleDecorationsExtension, styleDecorationsKey } from './extensions/styleDecorations';
 import { EntityDecorationsExtension, entityDecorationsKey } from './extensions/entityDecorations';
 import { extractDocumentTextWithMap, mapPlainRangeToPm } from './extensions/pmTextMap';
@@ -57,12 +58,21 @@ export function ManuscriptEditor({
   const [showFindBar, setShowFindBar] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [replaceQuery, setReplaceQuery] = useState('');
+  const [typewriterMode, setTypewriterMode] = useState(false);
+  const [smartQuotesEnabled, setSmartQuotesEnabled] = useState((project?.language ?? 'de') === 'de');
+  const [smartQuoteStyle, setSmartQuoteStyle] = useState<SmartQuoteStyle>('german');
   const [hoverInfo, setHoverInfo] = useState<{ entity: WorldEntity; x: number; y: number } | null>(null);
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loadedSceneIdRef = useRef<string | null>(null);
+  const lastSmartQuotesProjectIdRef = useRef<string | null>(project?.id ?? null);
   const analysisTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastHandledJumpSeqRef = useRef<number | null>(null);
   const runAnalysisRef = useRef<(activeRange?: { from: number; to: number } | null) => void>(() => {});
+  const editorScrollRef = useRef<HTMLDivElement | null>(null);
+  const typewriterModeRef = useRef(false);
+  const isPointerDownRef = useRef(false);
+  const typewriterRafRef = useRef<number | null>(null);
+  const scheduleTypewriterScrollRef = useRef<(behavior?: ScrollBehavior) => void>(() => {});
   const projectLanguage = project?.language ?? 'de';
 
   const chapterMeta = project?.chapters.find((c) => c.scenes.some((s) => s.id === activeSceneId));
@@ -77,6 +87,10 @@ export function ManuscriptEditor({
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Placeholder.configure({ placeholder: 'Beginne hier mit deinem Text …' }),
       CommentMark,
+      SmartQuotesExtension.configure({
+        enabled: projectLanguage === 'de',
+        style: 'german'
+      }),
       StyleDecorationsExtension,
       EntityDecorationsExtension
     ],
@@ -91,8 +105,90 @@ export function ManuscriptEditor({
       const json = ed.getJSON() as TipTapNode;
       const { text } = extractDocumentTextWithMap(ed.state.doc);
       updateSceneDraft({ content: json, plainText: text });
+      scheduleTypewriterScrollRef.current('smooth');
+    },
+    onSelectionUpdate: () => {
+      scheduleTypewriterScrollRef.current('smooth');
     }
   });
+
+  // Reset smart quotes default when switching projects
+  useEffect(() => {
+    if (!project) return;
+    if (lastSmartQuotesProjectIdRef.current !== project.id) {
+      lastSmartQuotesProjectIdRef.current = project.id;
+      setSmartQuotesEnabled(project.language === 'de');
+    }
+  }, [project?.id, project?.language]);
+
+  // Sync smart quotes settings into extension storage without recreating editor
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const storage = editor.storage.smartQuotes as { enabled: boolean; style: SmartQuoteStyle } | undefined;
+    if (storage) {
+      storage.enabled = smartQuotesEnabled;
+      storage.style = smartQuoteStyle;
+    }
+  }, [editor, smartQuotesEnabled, smartQuoteStyle]);
+
+  // Typewriter scrolling (Schreibmaschinen-Modus)
+  const scheduleTypewriterScroll = useCallback(
+    (behavior: ScrollBehavior = 'smooth') => {
+      if (!typewriterModeRef.current || isPointerDownRef.current) return;
+      if (!editor || editor.isDestroyed || !editor.isFocused) return;
+      if (typewriterRafRef.current !== null) {
+        cancelAnimationFrame(typewriterRafRef.current);
+      }
+      typewriterRafRef.current = requestAnimationFrame(() => {
+        typewriterRafRef.current = null;
+        if (!typewriterModeRef.current || isPointerDownRef.current) return;
+        const container = editorScrollRef.current;
+        if (!container || editor.isDestroyed || !editor.isFocused) return;
+
+        let coords: { top: number; bottom: number };
+        try {
+          coords = editor.view.coordsAtPos(editor.state.selection.head);
+        } catch {
+          return;
+        }
+
+        const containerRect = container.getBoundingClientRect();
+        const cursorCenterY = (coords.top + coords.bottom) / 2;
+        const containerCenterY = containerRect.top + containerRect.height / 2;
+        const delta = cursorCenterY - containerCenterY;
+        if (Math.abs(delta) < 24) return;
+
+        const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+        const targetTop = Math.max(0, Math.min(maxScroll, container.scrollTop + delta));
+        container.scrollTo({ top: targetTop, behavior });
+      });
+    },
+    [editor]
+  );
+
+  useEffect(() => {
+    typewriterModeRef.current = typewriterMode;
+    scheduleTypewriterScrollRef.current = scheduleTypewriterScroll;
+    if (typewriterMode) {
+      scheduleTypewriterScroll('smooth');
+    }
+  }, [typewriterMode, scheduleTypewriterScroll]);
+
+  useEffect(() => {
+    const handlePointerUp = () => {
+      isPointerDownRef.current = false;
+    };
+    window.addEventListener('mouseup', handlePointerUp);
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('mouseup', handlePointerUp);
+      window.removeEventListener('pointerup', handlePointerUp);
+      if (typewriterRafRef.current !== null) {
+        cancelAnimationFrame(typewriterRafRef.current);
+        typewriterRafRef.current = null;
+      }
+    };
+  }, []);
 
   // Load new scene content when switching scenes
   useEffect(() => {
@@ -300,9 +396,18 @@ export function ManuscriptEditor({
         showNavigator={showNavigator}
         showInspector={showInspector}
         showFindBar={showFindBar}
+        typewriterMode={typewriterMode}
+        smartQuotesEnabled={smartQuotesEnabled}
+        smartQuoteStyle={smartQuoteStyle}
         onToggleNavigator={onToggleNavigator}
         onToggleInspector={onToggleInspector}
         onToggleFindBar={() => setShowFindBar((v) => !v)}
+        onToggleTypewriter={() => setTypewriterMode((v) => !v)}
+        onToggleSmartQuotes={() => setSmartQuotesEnabled((v) => !v)}
+        onChangeSmartQuoteStyle={(style) => {
+          setSmartQuoteStyle(style);
+          setSmartQuotesEnabled(true);
+        }}
         onAddComment={handleAddComment}
       />
 
@@ -337,8 +442,18 @@ export function ManuscriptEditor({
         </div>
       )}
 
-      <div className="editor-scroll" onMouseMove={handleEditorMouseMove}>
-        <div className="editor-stage">
+      <div
+        ref={editorScrollRef}
+        className="editor-scroll"
+        onMouseMove={handleEditorMouseMove}
+        onMouseDown={() => {
+          isPointerDownRef.current = true;
+        }}
+      >
+        <div
+          className="editor-stage"
+          style={typewriterMode ? { paddingBottom: '45vh' } : undefined}
+        >
           <div
             className="editor-sheet"
             style={{

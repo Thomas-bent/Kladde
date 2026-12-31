@@ -14,7 +14,7 @@ import {
 import { CLICHES_EN, FILLER_WORDS_EN } from './wordlists-en.js';
 import { calculateReadability, extractWords, splitIntoSentences } from './readability.js';
 import { detectPassive } from './passive.js';
-import { detectRepetitions } from './repetitions.js';
+import { detectRepetitions, detectSentenceStartRepetitions } from './repetitions.js';
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -217,7 +217,10 @@ export function analyzeStyle(
     'Prüfen, ob ersatzlos streichbar.',
     ignoredWords
   );
-  const repetitionMatches = detectRepetitions(text, language, config.repetitionDistance, ignoredWords);
+  const repetitionMatches = [
+    ...detectRepetitions(text, language, config.repetitionDistance, ignoredWords),
+    ...detectSentenceStartRepetitions(text, language, ignoredWords)
+  ];
   const passiveMatches = detectPassive(text, language);
   const longSentenceMatches = detectLongSentences(text, config.maxSentenceWords);
   const adjectiveMatches = detectAdjectives(text, language, ignoredWords);

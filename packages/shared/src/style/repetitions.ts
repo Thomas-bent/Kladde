@@ -1,5 +1,5 @@
 import type { Language, StyleMatch } from '../types.js';
-import { extractWords } from './readability.js';
+import { extractWords, splitIntoSentences } from './readability.js';
 import { STOP_WORDS_DE } from './wordlists-de.js';
 import { STOP_WORDS_EN } from './wordlists-en.js';
 import { stemWordDe, stemWordEn } from './stemmer-de.js';
@@ -44,6 +44,61 @@ export function detectRepetitions(
     }
 
     lastSeenByStem.set(stem, { wordIdx: i, surface: word, from });
+  }
+
+  return matches;
+}
+
+export function detectSentenceStartRepetitions(
+  text: string,
+  language: Language,
+  ignoredWords: Set<string>
+): StyleMatch[] {
+  const matches: StyleMatch[] = [];
+  const locale = language === 'de' ? 'de-DE' : 'en-US';
+  const sentences = splitIntoSentences(text);
+
+  let prevKey: string | null = null;
+  let streak = 0;
+
+  for (const sentence of sentences) {
+    const first = extractWords(sentence.text)[0];
+    if (!first) {
+      prevKey = null;
+      streak = 0;
+      continue;
+    }
+
+    const lower = first.word.toLocaleLowerCase(locale);
+    if (lower.length < 2 || /^\d+$/.test(lower) || ignoredWords.has(lower)) {
+      prevKey = null;
+      streak = 0;
+      continue;
+    }
+
+    if (lower === prevKey) {
+      streak += 1;
+      const from = sentence.from + first.from;
+      const to = sentence.from + first.to;
+      matches.push({
+        id: `sentstart_${from}_${to}`,
+        category: 'repetition',
+        from,
+        to,
+        text: first.word,
+        message:
+          language === 'de'
+            ? `Wiederholter Satzanfang („${first.word}“)`
+            : `Repeated sentence start ("${first.word}")`,
+        suggestion:
+          language === 'de'
+            ? `${streak}. Satz in Folge mit demselben Anfangswort – Satzanfang variieren oder Sätze verbinden.`
+            : `${streak} consecutive sentences starting with the same word – vary the opening or combine sentences.`
+      });
+    } else {
+      prevKey = lower;
+      streak = 1;
+    }
   }
 
   return matches;
