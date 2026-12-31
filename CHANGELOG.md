@@ -7,6 +7,14 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-31
+
+### Hinzugefügt
+
+- **Projekt-Archiv Export & Import (`.kladde.zip`)**: Packt komplette Buchprojekte (Manuskript, Klemmbrett-Notizen, Kommentare, Datenbank, Zeitstrahl, Denkbretter und Bild-Assets) in ein portables ZIP-Archiv und importiert sie mit Zip-Slip-/Zip-Bomb-Schutz und Schema-Validierung.
+- **Lesemodus & Pacing-/POV-Analyse**: Durchgehender, ablenkungsfreier Buch-Lesemodus (mit Kapitelauswahl, Schriftgröße und „Szene bearbeiten“-Direktsprung) sowie Szenen-Rhythmus-/Dialog-Anteil-Chart und Perspektiv-Verteilung (POV-Balance) im Statistik-Dashboard.
+- **Zeitstrahl-Filter, Spur-Drag-&-Drop & Projektweites Ersetzen**: Figuren-/Status-Filter, Inline-Bearbeitung von Handlungssträngen und Drag-&-Drop zwischen Spuren im Zeitstrahl; mark-erhaltendes Suchen & Ersetzen im gesamten Buch (`Strg+K`) mit Treffervorschau und automatischem Sicherheits-Snapshot.
+
 ## [1.4.0] - 2026-12-31
 
 ### Hinzugefügt
@@ -65,7 +73,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Thomas-bent/Kladde/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Thomas-bent/Kladde/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Thomas-bent/Kladde/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Thomas-bent/Kladde/compare/v1.1.0...v1.2.0
