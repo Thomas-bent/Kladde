@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      RELEASE_TAG: ${{ github.ref_name }}
+      ARCHIVE_NAME: kladde-${{ github.ref_name }}.tar.gz
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build workspaces
+        run: npm run build
+
+      - name: Package release archive
+        run: |
+          tar -czf "$ARCHIVE_NAME" \
+            package.json \
+            package-lock.json \
+            README.md \
+            CHANGELOG.md \
+            packages/shared/dist \
+            packages/shared/package.json \
+            server/dist \
+            server/package.json \
+            client/dist \
+            client/package.json
+          echo "Archive contents (first 40 entries):"
+          tar -tzf "$ARCHIVE_NAME" | head -n 40
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          if [ -f CHANGELOG.md ]; then
+            awk -v ver="$VERSION" '
+              index($0, "## [" ver "]") == 1 { found=1; next }
+              found && /^## \[/ { exit }
+              found && /^\[[^]]+\]:[[:space:]]+https?:\/\// { exit }
+              found { print }
+            ' CHANGELOG.md > release_notes_raw.md
+            awk '
+              NF { seen=1 }
+              seen { lines[++n] = $0; if (NF) last=n }
+              END { for (i = 1; i <= last; i++) print lines[i] }
+            ' release_notes_raw.md > release_notes.md
+            rm -f release_notes_raw.md
+          fi
+          if [ ! -s release_notes.md ]; then
+            printf 'Release %s\n\nSiehe CHANGELOG.md für Details zu diesem Release.\n' "$RELEASE_TAG" > release_notes.md
+          fi
+          echo "=== Release Notes ==="
+          cat release_notes.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ARCHIVE_NAME }}
+          body_path: release_notes.md
+          fail_on_unmatched_files: true
