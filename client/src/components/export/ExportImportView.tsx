@@ -6,6 +6,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { ExposeExportCard } from './ExposeExportCard';
 import { PrintPreview, triggerBlobDownload, type PrintPreset } from './PrintPreview';
+import { ProjectArchiveCard } from './ProjectArchiveCard';
 import { SnapshotDiffModal } from './SnapshotDiffModal';
 
 type SubTab = 'export' | 'import' | 'backups';
@@ -351,7 +352,9 @@ export function ExportImportView() {
           )}
 
           {tab === 'backups' && (
-            <div className="card-box" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <>
+              <ProjectArchiveCard project={project} />
+              <div className="card-box" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <h3 style={{ margin: 0, fontFamily: 'var(--font-serif)' }}>Lokale Snapshots & Backups</h3>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
@@ -427,6 +430,7 @@ export function ExportImportView() {
                 )}
               </div>
             </div>
+            </>
           )}
         </div>
       </div>
