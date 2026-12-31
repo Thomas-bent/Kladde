@@ -37,8 +37,10 @@ function extractSelectedSingleWord(raw: string): string {
 interface ManuscriptEditorProps {
   showNavigator: boolean;
   showInspector: boolean;
+  showReferencePane: boolean;
   onToggleNavigator: () => void;
   onToggleInspector: () => void;
+  onToggleReferencePane: () => void;
   onAnalysisChange: (result: StyleAnalysisResult) => void;
   jumpTarget: { from: number; to: number; seq: number } | null;
   onRegisterReplacer: (fn: (offset: number, length: number, replacement: string) => void) => void;
@@ -49,8 +51,10 @@ interface ManuscriptEditorProps {
 export function ManuscriptEditor({
   showNavigator,
   showInspector,
+  showReferencePane,
   onToggleNavigator,
   onToggleInspector,
+  onToggleReferencePane,
   onAnalysisChange,
   jumpTarget,
   onRegisterReplacer,
@@ -471,12 +475,14 @@ export function ManuscriptEditor({
         editor={editor}
         showNavigator={showNavigator}
         showInspector={showInspector}
+        showReferencePane={showReferencePane}
         showFindBar={showFindBar}
         typewriterMode={typewriterMode}
         smartQuotesEnabled={smartQuotesEnabled}
         smartQuoteStyle={smartQuoteStyle}
         onToggleNavigator={onToggleNavigator}
         onToggleInspector={onToggleInspector}
+        onToggleReferencePane={onToggleReferencePane}
         onToggleFindBar={() => setShowFindBar((v) => !v)}
         onToggleTypewriter={() => setTypewriterMode((v) => !v)}
         onToggleSmartQuotes={() => setSmartQuotesEnabled((v) => !v)}

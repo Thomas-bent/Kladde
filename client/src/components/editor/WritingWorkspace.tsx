@@ -5,6 +5,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { ManuscriptNavigator } from './ManuscriptNavigator';
 import { ManuscriptEditor } from './ManuscriptEditor';
+import { ReferenceSplitPane } from './ReferenceSplitPane';
 import { StyleAnalysisPanel } from './StyleAnalysisPanel';
 import { SceneMetaPanel } from './SceneMetaPanel';
 import { KlemmbrettPanel } from './KlemmbrettPanel';
@@ -42,6 +43,7 @@ export function WritingWorkspace() {
   const { jumpToMatch, requestJumpToMatch } = useProjectStore();
   const [showNavigator, setShowNavigator] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
+  const [showReferencePane, setShowReferencePane] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('style');
   const [analysis, setAnalysis] = useState<StyleAnalysisResult>(EMPTY_ANALYSIS);
   const [selectedWord, setSelectedWord] = useState('');
@@ -74,14 +76,20 @@ export function WritingWorkspace() {
       <ManuscriptEditor
         showNavigator={showNavigator}
         showInspector={showInspector}
+        showReferencePane={showReferencePane && !focusMode}
         onToggleNavigator={() => setShowNavigator((v) => !v)}
         onToggleInspector={() => setShowInspector((v) => !v)}
+        onToggleReferencePane={() => setShowReferencePane((v) => !v)}
         onAnalysisChange={setAnalysis}
         jumpTarget={jumpToMatch}
         onRegisterReplacer={registerReplacer}
         onSelectionWordChange={setSelectedWord}
         onRegisterSelectionReplacer={registerSelectionReplacer}
       />
+
+      {showReferencePane && !focusMode && (
+        <ReferenceSplitPane onClose={() => setShowReferencePane(false)} />
+      )}
 
       {showInspector && (
         <aside className="inspector-pane">
