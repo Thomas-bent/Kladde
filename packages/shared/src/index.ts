@@ -9,3 +9,4 @@ export * from './style/wordFrequency.js';
 export * from './stats.js';
 export * from './sceneOps.js';
 export * from './sprint.js';
+export * from './pacing.js';
