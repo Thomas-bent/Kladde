@@ -23,6 +23,17 @@ import { StyleDecorationsExtension, styleDecorationsKey } from './extensions/sty
 import { EntityDecorationsExtension, entityDecorationsKey } from './extensions/entityDecorations';
 import { extractDocumentTextWithMap, mapPlainRangeToPm } from './extensions/pmTextMap';
 
+function extractSelectedSingleWord(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/^[„“"«»'’.,;:!?()[\]{}–—…\-]+|[„“"«»'’.,;:!?()[\]{}–—…\-]+$/g, '')
+    .trim();
+  if (!cleaned || cleaned.length > 48 || /\s/.test(cleaned) || !/\p{L}/u.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
+}
+
 interface ManuscriptEditorProps {
   showNavigator: boolean;
   showInspector: boolean;
@@ -31,6 +42,8 @@ interface ManuscriptEditorProps {
   onAnalysisChange: (result: StyleAnalysisResult) => void;
   jumpTarget: { from: number; to: number; seq: number } | null;
   onRegisterReplacer: (fn: (offset: number, length: number, replacement: string) => void) => void;
+  onSelectionWordChange?: (word: string) => void;
+  onRegisterSelectionReplacer?: (fn: (word: string) => boolean) => void;
 }
 
 export function ManuscriptEditor({
@@ -40,7 +53,9 @@ export function ManuscriptEditor({
   onToggleInspector,
   onAnalysisChange,
   jumpTarget,
-  onRegisterReplacer
+  onRegisterReplacer,
+  onSelectionWordChange,
+  onRegisterSelectionReplacer
 }: ManuscriptEditorProps) {
   const { settings, pushToast } = useAppStore();
   const {
@@ -75,7 +90,11 @@ export function ManuscriptEditor({
   const isPointerDownRef = useRef(false);
   const typewriterRafRef = useRef<number | null>(null);
   const scheduleTypewriterScrollRef = useRef<(behavior?: ScrollBehavior) => void>(() => {});
+  const onSelectionWordChangeRef = useRef<((word: string) => void) | undefined>(onSelectionWordChange);
+  const lastSelectedWordRef = useRef('');
   const projectLanguage = project?.language ?? 'de';
+
+  onSelectionWordChangeRef.current = onSelectionWordChange;
 
   const chapterMeta = project?.chapters.find((c) => c.scenes.some((s) => s.id === activeSceneId));
   const sceneMeta = chapterMeta?.scenes.find((s) => s.id === activeSceneId);
@@ -109,7 +128,16 @@ export function ManuscriptEditor({
       updateSceneDraft({ content: json, plainText: text });
       scheduleTypewriterScrollRef.current('smooth');
     },
-    onSelectionUpdate: () => {
+    onSelectionUpdate: ({ editor: ed }) => {
+      const { from, to } = ed.state.selection;
+      const word =
+        from < to && to - from <= 80
+          ? extractSelectedSingleWord(ed.state.doc.textBetween(from, to, ' '))
+          : '';
+      if (lastSelectedWordRef.current !== word) {
+        lastSelectedWordRef.current = word;
+        onSelectionWordChangeRef.current?.(word);
+      }
       scheduleTypewriterScrollRef.current('smooth');
     }
   });
@@ -199,6 +227,8 @@ export function ManuscriptEditor({
     if (loadedSceneIdRef.current !== loadKey) {
       loadedSceneIdRef.current = loadKey;
       lastHandledJumpSeqRef.current = null;
+      lastSelectedWordRef.current = '';
+      onSelectionWordChangeRef.current?.('');
       editor.commands.setContent(activeScene.content ?? { type: 'doc', content: [{ type: 'paragraph' }] }, false);
     }
   }, [editor, activeScene, sceneContentVersion]);
@@ -260,6 +290,27 @@ export function ManuscriptEditor({
       editor.chain().focus().insertContentAt({ from: mapped.from, to: mapped.to }, replacement).run();
     });
   }, [editor, onRegisterReplacer]);
+
+  // Register active single-word selection replacement callback (for offline thesaurus)
+  useEffect(() => {
+    if (!onRegisterSelectionReplacer) return;
+    onRegisterSelectionReplacer((replacement) => {
+      if (!editor || editor.isDestroyed) return false;
+      const { from, to } = editor.state.selection;
+      if (from >= to || to - from > 80) return false;
+      const raw = editor.state.doc.textBetween(from, to, ' ');
+      if (raw.length !== to - from || !extractSelectedSingleWord(raw)) return false;
+
+      const leadLen = raw.match(/^[„“"«»'’.,;:!?()[\]{}–—…\-\s]*/)?.[0].length ?? 0;
+      const trailLen = raw.match(/[„“"«»'’.,;:!?()[\]{}–—…\-\s]*$/)?.[0].length ?? 0;
+      const insertFrom = from + leadLen;
+      const insertTo = to - trailLen;
+      if (insertFrom >= insertTo) return false;
+
+      editor.chain().focus().insertContentAt({ from: insertFrom, to: insertTo }, replacement).run();
+      return true;
+    });
+  }, [editor, onRegisterSelectionReplacer]);
 
   // Keyboard shortcut Ctrl+F for scene find/replace
   useEffect(() => {

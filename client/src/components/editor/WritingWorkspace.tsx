@@ -8,8 +8,9 @@ import { ManuscriptEditor } from './ManuscriptEditor';
 import { StyleAnalysisPanel } from './StyleAnalysisPanel';
 import { SceneMetaPanel } from './SceneMetaPanel';
 import { KlemmbrettPanel } from './KlemmbrettPanel';
+import { ThesaurusPanel } from './ThesaurusPanel';
 
-type InspectorTab = 'style' | 'meta' | 'notes';
+type InspectorTab = 'style' | 'meta' | 'notes' | 'thesaurus';
 
 const EMPTY_ANALYSIS: StyleAnalysisResult = {
   matches: [],
@@ -43,7 +44,9 @@ export function WritingWorkspace() {
   const [showInspector, setShowInspector] = useState(true);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('style');
   const [analysis, setAnalysis] = useState<StyleAnalysisResult>(EMPTY_ANALYSIS);
+  const [selectedWord, setSelectedWord] = useState('');
   const replacerRef = useRef<((offset: number, length: number, replacement: string) => void) | null>(null);
+  const selectionReplacerRef = useRef<((word: string) => boolean) | null>(null);
 
   const registerReplacer = useCallback(
     (fn: (offset: number, length: number, replacement: string) => void) => {
@@ -51,6 +54,10 @@ export function WritingWorkspace() {
     },
     []
   );
+
+  const registerSelectionReplacer = useCallback((fn: (word: string) => boolean) => {
+    selectionReplacerRef.current = fn;
+  }, []);
 
   const isFlow = settings.editorLayoutMode === 'flow';
 
@@ -72,6 +79,8 @@ export function WritingWorkspace() {
         onAnalysisChange={setAnalysis}
         jumpTarget={jumpToMatch}
         onRegisterReplacer={registerReplacer}
+        onSelectionWordChange={setSelectedWord}
+        onRegisterSelectionReplacer={registerSelectionReplacer}
       />
 
       {showInspector && (
@@ -79,21 +88,31 @@ export function WritingWorkspace() {
           <div className="inspector-tabs">
             <button
               className={`inspector-tab ${inspectorTab === 'style' ? 'active' : ''}`}
+              style={{ fontSize: 10.5, padding: '9px 3px', whiteSpace: 'nowrap' }}
               onClick={() => setInspectorTab('style')}
             >
               Stilanalyse
             </button>
             <button
               className={`inspector-tab ${inspectorTab === 'meta' ? 'active' : ''}`}
+              style={{ fontSize: 10.5, padding: '9px 3px', whiteSpace: 'nowrap' }}
               onClick={() => setInspectorTab('meta')}
             >
               Metadaten
             </button>
             <button
               className={`inspector-tab ${inspectorTab === 'notes' ? 'active' : ''}`}
+              style={{ fontSize: 10.5, padding: '9px 3px', whiteSpace: 'nowrap' }}
               onClick={() => setInspectorTab('notes')}
             >
               {isFlow ? 'Klemmbrett' : 'Kommentare'}
+            </button>
+            <button
+              className={`inspector-tab ${inspectorTab === 'thesaurus' ? 'active' : ''}`}
+              style={{ fontSize: 10.5, padding: '9px 3px', whiteSpace: 'nowrap' }}
+              onClick={() => setInspectorTab('thesaurus')}
+            >
+              Wortschatz
             </button>
           </div>
           <div className="inspector-body">
@@ -106,6 +125,12 @@ export function WritingWorkspace() {
             )}
             {inspectorTab === 'meta' && <SceneMetaPanel />}
             {inspectorTab === 'notes' && <KlemmbrettPanel mode="sidebar" />}
+            {inspectorTab === 'thesaurus' && (
+              <ThesaurusPanel
+                selectedWord={selectedWord}
+                onReplaceSelection={(word) => selectionReplacerRef.current?.(word) ?? false}
+              />
+            )}
           </div>
         </aside>
       )}
