@@ -7,6 +7,16 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
+### Hinzugefügt
+
+- **Schreibstatistik-Dashboard**: Neue Ansicht *„Statistik“* mit Kennzahlen zu Gesamtwörtern, Ziel-Fortschritt, Normseiten, geschätzter Lesezeit, aktueller und längster Schreibserie (Streaks) sowie heutigem Tagesziel. Interaktives 14-Tage-Balkendiagramm mit Tagesziel-Linie und Tooltips, Kapitel- und Status-Auswertung, Top-Figuren/Orte mit Direktnavigation sowie direkter Anpassung von Gesamt- und Tageswortziel.
+- **Deutsche Typografie im Editor**: Automatische typografische Anführungszeichen (`„…“` oder umschaltbar `»…«`), Gedankenstrich (`--` → `–`) und Auslassungspunkte (`...` → `…`) während des Tippens, ohne Rückgängig (`Strg+Z`) oder die Textauswahl zu beeinträchtigen.
+- **Schreibmaschinen-Modus**: Umschaltbare *„Schreibmaschine“*-Funktion in der Werkzeugleiste, die die aktive Cursorzeile sanft vertikal im Editor zentriert.
+- **Stilanalyse v2**: Neue Prüfung auf wiederholte Satzanfänge in aufeinanderfolgenden Sätzen (`Wiederholter Satzanfang`) unter der Kategorie *Wiederholungen*. Im Stilanalyse-Panel wurden zudem ein *„Alle ein / Alle aus“*-Schalter für Kategorien sowie eine Ein-Klick-Schaltfläche *„Wort ignorieren“* bei Füllwort- und Wiederholungsfunden ergänzt.
+- **CI/CD & Release-Automatisierung**: GitHub Actions Workflows für kontinuierliche Tests/Builds (Linux & Windows) und automatisierte GitHub Releases samt Archiv-Paketierung bei Versions-Tags, Dependabot-Updates sowie deutsche PR-Vorlage.
+
 ## [1.0.0] - 2026-12-21
 
 ### Hinzugefügt
@@ -24,5 +34,6 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Thomas-bent/Kladde/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Thomas-bent/Kladde/releases/tag/v1.0.0
