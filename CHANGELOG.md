@@ -7,6 +7,12 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-31
+
+### Geändert
+
+- Rahmenlose Desktop-App ohne schwarze Windows-Titelleiste und ohne zusätzliche Menüleiste; die bestehende Kladde-Leiste dient nun als ziehbare Titelleiste mit integrierten Buttons für **Minimieren**, **Maximieren / Wiederherstellen** und **Schließen** (an alle 3 Themes angepasst).
+
 ## [2.0.0] - 2026-12-31
 
 ### Hinzugefügt
@@ -89,7 +95,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/Thomas-bent/Kladde/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/Thomas-bent/Kladde/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Thomas-bent/Kladde/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Thomas-bent/Kladde/compare/v1.4.0...v1.5.0
