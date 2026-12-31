@@ -11,6 +11,7 @@ import { OrganizerView } from './components/organizer/OrganizerView';
 import { TimelineView } from './components/timeline/TimelineView';
 import { PinboardView } from './components/pinboard/PinboardView';
 import { DatabaseView } from './components/database/DatabaseView';
+import { StatsView } from './components/stats/StatsView';
 import { ExportImportView } from './components/export/ExportImportView';
 
 export function App() {
@@ -55,6 +56,7 @@ export function App() {
         {project && activeView === 'timeline' && <TimelineView />}
         {project && activeView === 'pinboard' && <PinboardView />}
         {project && activeView === 'database' && <DatabaseView />}
+        {project && activeView === 'stats' && <StatsView />}
         {project && activeView === 'export' && <ExportImportView />}
       </main>
 

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { DEFAULT_APP_SETTINGS, type AppSettings, type EntityType, type ProjectSummary } from '@kladde/shared';
 import { api } from '../api/client';
 
-export type ActiveView = 'hub' | 'editor' | 'organizer' | 'timeline' | 'pinboard' | 'database' | 'export';
+export type ActiveView = 'hub' | 'editor' | 'organizer' | 'timeline' | 'pinboard' | 'database' | 'stats' | 'export';
 
 export interface ToastItem {
   id: string;
