@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { saveSettings, setSettingsFilePathForTests } from '../services/settingsService.js';
+import { waitForPendingAutoSnapshots } from '../services/snapshotService.js';
 
 // 1x1 transparent PNG
 const TINY_PNG = Buffer.from(
@@ -28,12 +29,13 @@ describe('Project Archive (.kladde.zip) API', () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kladde-archive-test-'));
     projectsDir = path.join(tmpDir, 'projects');
     setSettingsFilePathForTests(path.join(tmpDir, 'app-settings.json'));
-    await saveSettings({ projectsRootDir: projectsDir });
+    await saveSettings({ projectsRootDir: projectsDir, autoBackupIntervalMinutes: 0 });
   });
 
   afterAll(async () => {
     setSettingsFilePathForTests(null);
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await waitForPendingAutoSnapshots();
+    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it('performs full round-trip export and import including assets while excluding snapshots', async () => {

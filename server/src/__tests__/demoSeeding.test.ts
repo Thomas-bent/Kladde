@@ -6,6 +6,7 @@ import request from 'supertest';
 import { createApp } from '../app.js';
 import { DEMO_PROJECT_ID, ensureDemoProjectIfEmpty } from '../services/demoProjectService.js';
 import { saveSettings, setSettingsFilePathForTests } from '../services/settingsService.js';
+import { waitForPendingAutoSnapshots } from '../services/snapshotService.js';
 
 describe('Demo Project Seeding Idempotency & Concurrency', () => {
   let tmpDir: string;
@@ -16,17 +17,19 @@ describe('Demo Project Seeding Idempotency & Concurrency', () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kladde-demo-seed-test-'));
     projectsDir = path.join(tmpDir, 'projects');
     setSettingsFilePathForTests(path.join(tmpDir, 'app-settings.json'));
-    await saveSettings({ projectsRootDir: projectsDir });
+    await saveSettings({ projectsRootDir: projectsDir, autoBackupIntervalMinutes: 0 });
   });
 
   beforeEach(async () => {
-    await fs.rm(projectsDir, { recursive: true, force: true });
+    await waitForPendingAutoSnapshots();
+    await fs.rm(projectsDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     await fs.mkdir(projectsDir, { recursive: true });
   });
 
   afterAll(async () => {
     setSettingsFilePathForTests(null);
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await waitForPendingAutoSnapshots();
+    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it('creates exactly one demo project when 5 concurrent POST /api/projects/demo requests arrive', async () => {

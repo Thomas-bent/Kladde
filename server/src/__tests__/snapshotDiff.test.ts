@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { saveSettings, setSettingsFilePathForTests } from '../services/settingsService.js';
+import { waitForPendingAutoSnapshots } from '../services/snapshotService.js';
 import { computeLineDiff } from '../services/snapshotDiffService.js';
 
 describe('computeLineDiff', () => {
@@ -79,12 +80,13 @@ describe('GET /api/projects/:id/snapshots/:snapId/diff', () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kladde-snapdiff-test-'));
     projectsDir = path.join(tmpDir, 'projects');
     setSettingsFilePathForTests(path.join(tmpDir, 'app-settings.json'));
-    await saveSettings({ projectsRootDir: projectsDir });
+    await saveSettings({ projectsRootDir: projectsDir, autoBackupIntervalMinutes: 0 });
   });
 
   afterAll(async () => {
     setSettingsFilePathForTests(null);
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await waitForPendingAutoSnapshots();
+    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it('reports modified, added, and removed scenes plus accurate word and entity deltas', async () => {

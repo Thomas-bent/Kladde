@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { saveSettings, setSettingsFilePathForTests } from '../services/settingsService.js';
+import { waitForPendingAutoSnapshots } from '../services/snapshotService.js';
 
 function binaryParser(res: NodeJS.ReadableStream, cb: (err: Error | null, body: Buffer) => void) {
   const chunks: Buffer[] = [];
@@ -23,7 +24,7 @@ describe('Exposé & Pitch Generator API', () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kladde-expose-test-'));
     projectsDir = path.join(tmpDir, 'projects');
     setSettingsFilePathForTests(path.join(tmpDir, 'app-settings.json'));
-    await saveSettings({ projectsRootDir: projectsDir, normseiteCharsPerPage: 1500 });
+    await saveSettings({ projectsRootDir: projectsDir, autoBackupIntervalMinutes: 0, normseiteCharsPerPage: 1500 });
 
     const createRes = await request(app)
       .post('/api/projects')
@@ -134,7 +135,8 @@ describe('Exposé & Pitch Generator API', () => {
 
   afterAll(async () => {
     setSettingsFilePathForTests(null);
-    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 });
+    await waitForPendingAutoSnapshots();
+    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it('generates a complete German Markdown exposé with metadata, pitch, target audience, characters, plotlines, and scenes', async () => {

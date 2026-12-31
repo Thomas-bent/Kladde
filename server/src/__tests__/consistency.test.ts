@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 import { saveSettings, setSettingsFilePathForTests } from '../services/settingsService.js';
+import { waitForPendingAutoSnapshots } from '../services/snapshotService.js';
 import type { ConsistencyIssue, ConsistencyReport } from '../services/consistencyService.js';
 
 describe('Manuscript Consistency Checker & Story Bible Export', () => {
@@ -19,7 +20,7 @@ describe('Manuscript Consistency Checker & Story Bible Export', () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'kladde-consistency-'));
     projectsDir = path.join(tmpDir, 'projects');
     setSettingsFilePathForTests(path.join(tmpDir, 'app-settings.json'));
-    await saveSettings({ projectsRootDir: projectsDir });
+    await saveSettings({ projectsRootDir: projectsDir, autoBackupIntervalMinutes: 0 });
 
     // Create base project
     const createRes = await request(app)
@@ -227,7 +228,8 @@ describe('Manuscript Consistency Checker & Story Bible Export', () => {
 
   afterAll(async () => {
     setSettingsFilePathForTests(null);
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await waitForPendingAutoSnapshots();
+    await fs.rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it('detects structural, timeline, worldbuilding, and open comment issues', async () => {
