@@ -10,8 +10,9 @@ import { StyleAnalysisPanel } from './StyleAnalysisPanel';
 import { SceneMetaPanel } from './SceneMetaPanel';
 import { KlemmbrettPanel } from './KlemmbrettPanel';
 import { ThesaurusPanel } from './ThesaurusPanel';
+import { SceneRevisionsPanel } from './SceneRevisionsPanel';
 
-type InspectorTab = 'style' | 'meta' | 'notes' | 'thesaurus';
+type InspectorTab = 'style' | 'meta' | 'notes' | 'thesaurus' | 'revisions';
 
 const EMPTY_ANALYSIS: StyleAnalysisResult = {
   matches: [],
@@ -96,31 +97,43 @@ export function WritingWorkspace() {
           <div className="inspector-tabs">
             <button
               className={`inspector-tab ${inspectorTab === 'style' ? 'active' : ''}`}
-              style={{ fontSize: 10.5, padding: '9px 3px', whiteSpace: 'nowrap' }}
+              style={{ fontSize: 10, padding: '9px 2px', whiteSpace: 'nowrap' }}
+              title="Stilanalyse"
               onClick={() => setInspectorTab('style')}
             >
-              Stilanalyse
+              Stil
             </button>
             <button
               className={`inspector-tab ${inspectorTab === 'meta' ? 'active' : ''}`}
-              style={{ fontSize: 10.5, padding: '9px 3px', whiteSpace: 'nowrap' }}
+              style={{ fontSize: 10, padding: '9px 2px', whiteSpace: 'nowrap' }}
+              title="Metadaten"
               onClick={() => setInspectorTab('meta')}
             >
-              Metadaten
+              Meta
             </button>
             <button
               className={`inspector-tab ${inspectorTab === 'notes' ? 'active' : ''}`}
-              style={{ fontSize: 10.5, padding: '9px 3px', whiteSpace: 'nowrap' }}
+              style={{ fontSize: 10, padding: '9px 2px', whiteSpace: 'nowrap' }}
+              title={isFlow ? 'Klemmbrett' : 'Kommentare'}
               onClick={() => setInspectorTab('notes')}
             >
-              {isFlow ? 'Klemmbrett' : 'Kommentare'}
+              {isFlow ? 'Notizen' : 'Komm.'}
             </button>
             <button
               className={`inspector-tab ${inspectorTab === 'thesaurus' ? 'active' : ''}`}
-              style={{ fontSize: 10.5, padding: '9px 3px', whiteSpace: 'nowrap' }}
+              style={{ fontSize: 10, padding: '9px 2px', whiteSpace: 'nowrap' }}
+              title="Wortschatz & Synonyme"
               onClick={() => setInspectorTab('thesaurus')}
             >
               Wortschatz
+            </button>
+            <button
+              className={`inspector-tab ${inspectorTab === 'revisions' ? 'active' : ''}`}
+              style={{ fontSize: 10, padding: '9px 2px', whiteSpace: 'nowrap' }}
+              title="Szenenversionen & Diff"
+              onClick={() => setInspectorTab('revisions')}
+            >
+              Versionen
             </button>
           </div>
           <div className="inspector-body">
@@ -139,6 +152,7 @@ export function WritingWorkspace() {
                 onReplaceSelection={(word) => selectionReplacerRef.current?.(word) ?? false}
               />
             )}
+            {inspectorTab === 'revisions' && <SceneRevisionsPanel />}
           </div>
         </aside>
       )}
