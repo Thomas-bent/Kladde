@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EyeOff } from 'lucide-react';
 import {
   STYLE_CATEGORY_LABELS,
   type LanguageToolMatch,
@@ -20,6 +21,8 @@ const CAT_COLORS: Record<StyleCategory, string> = {
   dialogue: '#4a8a5c'
 };
 
+const ALL_CATEGORIES = Object.keys(STYLE_CATEGORY_LABELS) as StyleCategory[];
+
 interface StyleAnalysisPanelProps {
   analysis: StyleAnalysisResult;
   onJumpToRange: (from: number, to: number) => void;
@@ -28,10 +31,13 @@ interface StyleAnalysisPanelProps {
 
 export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement }: StyleAnalysisPanelProps) {
   const { settings, updateSettings, setSettingsOpen, pushToast } = useAppStore();
-  const { activeScene } = useProjectStore();
+  const { activeScene, project } = useProjectStore();
   const [selectedCat, setSelectedCat] = useState<StyleCategory | 'all'>('all');
   const [ltLoading, setLtLoading] = useState(false);
   const [ltMatches, setLtMatches] = useState<LanguageToolMatch[] | null>(null);
+
+  const locale = project?.language === 'en' ? 'en-US' : 'de-DE';
+  const allCategoriesEnabled = ALL_CATEGORIES.every((cat) => settings.styleConfig.categories[cat]);
 
   const toggleCategory = (cat: StyleCategory) => {
     void updateSettings({
@@ -43,6 +49,41 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
         }
       }
     });
+  };
+
+  const toggleAllCategories = () => {
+    const targetValue = !allCategoriesEnabled;
+    const nextCategories = ALL_CATEGORIES.reduce(
+      (acc, cat) => {
+        acc[cat] = targetValue;
+        return acc;
+      },
+      {} as Record<StyleCategory, boolean>
+    );
+    void updateSettings({
+      styleConfig: {
+        ...settings.styleConfig,
+        categories: nextCategories
+      }
+    });
+  };
+
+  const ignoreWord = (rawWord: string) => {
+    const cleaned = rawWord.trim();
+    if (!cleaned) return;
+    const normalized = cleaned.toLocaleLowerCase(locale);
+    const existing = settings.styleConfig.ignoredWords.map((w) => w.trim().toLocaleLowerCase(locale));
+    if (existing.includes(normalized)) {
+      pushToast(`„${cleaned}“ steht bereits auf der Ignorierliste.`, 'info');
+      return;
+    }
+    void updateSettings({
+      styleConfig: {
+        ...settings.styleConfig,
+        ignoredWords: [...settings.styleConfig.ignoredWords, normalized]
+      }
+    });
+    pushToast(`„${cleaned}“ wird künftig ignoriert.`, 'success');
   };
 
   const runLanguageTool = async () => {
@@ -137,23 +178,34 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
       </div>
 
       <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 }}>
           <span className="field-label" style={{ margin: 0 }}>Stil-Kategorien (Live im Text)</span>
-          <label style={{ fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
-            <input
-              type="checkbox"
-              checked={settings.styleConfig.enabled}
-              onChange={(e) =>
-                void updateSettings({
-                  styleConfig: { ...settings.styleConfig, enabled: e.target.checked }
-                })
-              }
-            />
-            Aktiv
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ height: 22, fontSize: 10.5, padding: '0 7px' }}
+              title={allCategoriesEnabled ? 'Alle Stil-Kategorien deaktivieren' : 'Alle Stil-Kategorien aktivieren'}
+              onClick={toggleAllCategories}
+            >
+              {allCategoriesEnabled ? 'Alle aus' : 'Alle ein'}
+            </button>
+            <label style={{ fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={settings.styleConfig.enabled}
+                onChange={(e) =>
+                  void updateSettings({
+                    styleConfig: { ...settings.styleConfig, enabled: e.target.checked }
+                  })
+                }
+              />
+              Aktiv
+            </label>
+          </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {(Object.keys(STYLE_CATEGORY_LABELS) as StyleCategory[]).map((cat) => {
+          {ALL_CATEGORIES.map((cat) => {
             const active = settings.styleConfig.categories[cat];
             const count = analysis.counts[cat];
             return (
@@ -192,20 +244,49 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
           )}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-          {visibleHits.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className="style-hit-item"
-              style={{ textAlign: 'left', borderLeft: `3px solid ${CAT_COLORS[m.category]}` }}
-              onClick={() => onJumpToRange(m.from, m.to)}
-            >
-              <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                „{m.text.length > 42 ? `${m.text.slice(0, 42)}…` : m.text}“
+          {visibleHits.map((m) => {
+            const canIgnore = m.category === 'filler' || m.category === 'repetition';
+            return (
+              <div
+                key={m.id}
+                role="button"
+                tabIndex={0}
+                className="style-hit-item"
+                style={{ textAlign: 'left', borderLeft: `3px solid ${CAT_COLORS[m.category]}` }}
+                onClick={() => onJumpToRange(m.from, m.to)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onJumpToRange(m.from, m.to);
+                  }
+                }}
+              >
+                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                  „{m.text.length > 42 ? `${m.text.slice(0, 42)}…` : m.text}“
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{m.message}</div>
+                {canIgnore && (
+                  <div style={{ marginTop: 4 }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ height: 21, fontSize: 10.5, padding: '0 6px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      title={`„${m.text}“ zur Ignorierliste hinzufügen`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        ignoreWord(m.text);
+                      }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      <EyeOff size={11} />
+                      Wort ignorieren
+                    </button>
+                  </div>
+                )}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{m.message}</div>
-            </button>
-          ))}
+            );
+          })}
           {visibleHits.length === 0 && (
             <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 0' }}>
               Keine aktiven Fundstellen in dieser Auswahl.
