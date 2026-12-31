@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppStore } from './store/useAppStore';
 import { useProjectStore } from './store/useProjectStore';
 import { TopBar } from './components/layout/TopBar';
 import { StatusBar } from './components/layout/StatusBar';
 import { ProjectHub } from './components/layout/ProjectHub';
 import { CommandSearch } from './components/layout/CommandSearch';
+import { ShortcutsModal } from './components/layout/ShortcutsModal';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { WritingWorkspace } from './components/editor/WritingWorkspace';
 import { OrganizerView } from './components/organizer/OrganizerView';
@@ -14,9 +15,18 @@ import { DatabaseView } from './components/database/DatabaseView';
 import { StatsView } from './components/stats/StatsView';
 import { ExportImportView } from './components/export/ExportImportView';
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (target.isContentEditable) return true;
+  return Boolean(target.closest('[contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"]'));
+}
+
 export function App() {
   const { activeView, focusMode, loadInitial, setSearchOpen, setFocusMode, toasts } = useAppStore();
   const { project, flushAllSaves } = useProjectStore();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
     void loadInitial();
@@ -24,14 +34,27 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && project) {
         e.preventDefault();
         setSearchOpen(true);
+      } else if (e.key === '?' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) {
+          return;
+        }
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
       } else if (e.key === 'F11' && activeView === 'editor') {
         e.preventDefault();
         setFocusMode(!useAppStore.getState().focusMode);
-      } else if (e.key === 'Escape' && useAppStore.getState().focusMode) {
-        setFocusMode(false);
+      } else if (e.key === 'Escape') {
+        if (shortcutsOpen) {
+          e.preventDefault();
+          setShortcutsOpen(false);
+        } else if (useAppStore.getState().focusMode) {
+          setFocusMode(false);
+        }
       }
     };
     const onBeforeUnload = () => {
@@ -43,7 +66,7 @@ export function App() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
-  }, [project, activeView, setSearchOpen, setFocusMode, flushAllSaves]);
+  }, [project, activeView, shortcutsOpen, setSearchOpen, setFocusMode, flushAllSaves]);
 
   return (
     <div className={`app-shell ${focusMode ? 'focus-mode' : ''}`}>
@@ -60,9 +83,10 @@ export function App() {
         {project && activeView === 'export' && <ExportImportView />}
       </main>
 
-      {project && activeView !== 'hub' && <StatusBar />}
+      {project && activeView !== 'hub' && <StatusBar onOpenShortcuts={() => setShortcutsOpen(true)} />}
 
       <CommandSearch />
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <SettingsModal />
 
       {toasts.length > 0 && (
