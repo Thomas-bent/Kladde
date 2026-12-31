@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import {
+  Download,
   Link2,
   Maximize2,
+  Pencil,
   Plus,
   SquareDashedBottom,
   Trash2,
@@ -10,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   createId,
+  slugify,
   type Pinboard,
   type PinboardCard,
   type PinboardEdge,
@@ -17,6 +20,8 @@ import {
 } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
 import { createEmptyBoard, useProjectStore } from '../../store/useProjectStore';
+import { generatePinboardSvg } from '../../utils/pinboardSvgExport';
+import { triggerBlobDownload } from '../export/PrintPreview';
 import { PinboardCardView } from './PinboardCard';
 import { PinboardEdges } from './PinboardEdges';
 
@@ -60,6 +65,22 @@ export function PinboardView() {
 
   const updateBoard = (patch: Partial<Pinboard>) => {
     upsertBoard({ ...board, ...patch });
+  };
+
+  const renameBoard = () => {
+    const nextName = window.prompt('Neuer Name für das Denkbrett:', board.name);
+    const trimmed = nextName?.trim();
+    if (!trimmed || trimmed === board.name) return;
+    upsertBoard({ ...board, name: trimmed }, true);
+    pushToast(`Denkbrett in „${trimmed}“ umbenannt.`, 'success');
+  };
+
+  const exportBoardSvg = () => {
+    const svg = generatePinboardSvg(board);
+    const filename = `${slugify(board.name)}.svg`;
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    triggerBlobDownload(blob, filename);
+    pushToast(`Denkbrett als „${filename}“ exportiert.`, 'success');
   };
 
   const snap = (v: number) => (snapGrid ? Math.round(v / 16) * 16 : v);
@@ -200,6 +221,14 @@ export function PinboardView() {
           <button className="btn btn-sm" title="Neues Denkbrett erstellen" onClick={createNewBoard}>
             <Plus size={13} /> Board
           </button>
+          <button
+            className="icon-btn"
+            style={{ height: 28, minWidth: 28 }}
+            title="Aktuelles Denkbrett umbenennen"
+            onClick={renameBoard}
+          >
+            <Pencil size={13} />
+          </button>
           {boards.length > 1 && (
             <button
               className="icon-btn"
@@ -231,6 +260,9 @@ export function PinboardView() {
             }}
           >
             <Link2 size={13} /> {connectMode ? 'Abbrechen' : 'Verbinden'}
+          </button>
+          <button className="btn btn-sm" title="Denkbrett als SVG exportieren" onClick={exportBoardSvg}>
+            <Download size={13} /> SVG
           </button>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, cursor: 'pointer' }}>
             <input type="checkbox" checked={snapGrid} onChange={(e) => setSnapGrid(e.target.checked)} />
