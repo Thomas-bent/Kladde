@@ -4,10 +4,12 @@ import {
   countChars,
   countWords,
   createId,
+  getBookTemplate,
   slugify,
   todayIsoDate,
   type ChapterMeta,
   type Pinboard,
+  type Plotline,
   type ProjectDatabase,
   type ProjectMeta,
   type ProjectSummary,
@@ -163,30 +165,66 @@ export async function createEmptyProject(input: {
   coverColor?: string;
   wordGoal?: number;
   dailyWordGoal?: number;
+  templateId?: string;
 }): Promise<ProjectMeta> {
   const id = await generateUniqueProjectId(input.title);
   const dir = await getProjectDir(id);
   await ensureProjectSubdirs(dir);
 
   const now = new Date().toISOString();
-  const sceneId = createId('scn');
-  const chapterId = createId('ch');
+  const template = input.templateId ? getBookTemplate(input.templateId) : undefined;
 
-  const meta: ProjectMeta = {
-    id,
-    title: input.title.trim(),
-    subtitle: input.subtitle?.trim() ?? '',
-    author: input.author?.trim() ?? '',
-    language: input.language ?? 'de',
-    genre: input.genre?.trim() ?? 'Roman',
-    coverColor: input.coverColor ?? '#7A4E3A',
-    wordGoal: input.wordGoal ?? 50000,
-    dailyWordGoal: input.dailyWordGoal ?? 1000,
-    writingLog: {},
-    plotlines: [
+  let plotlines: Plotline[];
+  let chapters: ChapterMeta[];
+  const sceneDocs: SceneDocument[] = [];
+
+  if (template) {
+    plotlines = template.plotlines.map((pl, idx) => ({
+      id: idx === 0 ? 'pl_main' : createId('pl'),
+      name: pl.name,
+      color: pl.color,
+      description: pl.description
+    }));
+
+    let timelineOrder = 1;
+    chapters = template.chapters.map((ch) => ({
+      id: createId('ch'),
+      title: ch.title,
+      summary: ch.summary,
+      scenes: ch.scenes.map((sc) => {
+        const sceneId = createId('scn');
+        const resolvedPlotline =
+          sc.plotlineIndex !== undefined ? plotlines[sc.plotlineIndex] : plotlines[0];
+
+        sceneDocs.push({
+          id: sceneId,
+          content: { type: 'doc', content: [{ type: 'paragraph' }] },
+          plainText: '',
+          stickyNotes: [],
+          comments: [],
+          updatedAt: now
+        });
+
+        return {
+          id: sceneId,
+          title: sc.title,
+          summary: sc.summary,
+          status: 'entwurf' as const,
+          plotlineId: resolvedPlotline?.id ?? plotlines[0]?.id,
+          timelineOrder: timelineOrder++,
+          wordCount: 0,
+          charCount: 0
+        };
+      })
+    }));
+  } else {
+    const sceneId = createId('scn');
+    const chapterId = createId('ch');
+
+    plotlines = [
       { id: 'pl_main', name: 'Haupthandlung', color: '#8C5A3C', description: 'Zentraler Handlungsbogen' }
-    ],
-    chapters: [
+    ];
+    chapters = [
       {
         id: chapterId,
         title: 'Kapitel 1',
@@ -204,17 +242,31 @@ export async function createEmptyProject(input: {
           }
         ]
       }
-    ],
-    createdAt: now,
-    updatedAt: now
-  };
+    ];
+    sceneDocs.push({
+      id: sceneId,
+      content: { type: 'doc', content: [{ type: 'paragraph' }] },
+      plainText: '',
+      stickyNotes: [],
+      comments: [],
+      updatedAt: now
+    });
+  }
 
-  const sceneDoc: SceneDocument = {
-    id: sceneId,
-    content: { type: 'doc', content: [{ type: 'paragraph' }] },
-    plainText: '',
-    stickyNotes: [],
-    comments: [],
+  const meta: ProjectMeta = {
+    id,
+    title: input.title.trim(),
+    subtitle: input.subtitle?.trim() ?? '',
+    author: input.author?.trim() ?? '',
+    language: input.language ?? 'de',
+    genre: input.genre?.trim() || (template ? template.genre : 'Roman'),
+    coverColor: input.coverColor || (template ? template.coverColor : '#7A4E3A'),
+    wordGoal: input.wordGoal ?? (template ? template.wordGoal : 50000),
+    dailyWordGoal: input.dailyWordGoal ?? (template ? template.dailyWordGoal : 1000),
+    writingLog: {},
+    plotlines,
+    chapters,
+    createdAt: now,
     updatedAt: now
   };
 
@@ -231,7 +283,9 @@ export async function createEmptyProject(input: {
   };
 
   await writeJson(path.join(dir, 'project.json'), meta);
-  await writeJson(path.join(dir, 'scenes', `${sceneId}.json`), sceneDoc);
+  await Promise.all(
+    sceneDocs.map((doc) => writeJson(path.join(dir, 'scenes', `${doc.id}.json`), doc))
+  );
   await writeJson(path.join(dir, 'database.json'), database);
   await writeJson(path.join(dir, 'timeline.json'), timeline);
   await writeJson(path.join(dir, 'boards', `${board.id}.json`), board);

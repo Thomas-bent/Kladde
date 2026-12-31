@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { BookOpen, Copy, FolderOpen, Plus, Search, Settings, Sparkles, Trash2, X } from 'lucide-react';
+import { BOOK_TEMPLATES, type BookTemplate } from '@kladde/shared';
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
@@ -13,12 +14,20 @@ export function ProjectHub() {
   const { projects, loadProjects, setSettingsOpen, pushToast } = useAppStore();
   const { openProject } = useProjectStore();
   const [creating, setCreating] = useState(false);
+  const [templateId, setTemplateId] = useState<string>('blank');
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [author, setAuthor] = useState('');
   const [genre, setGenre] = useState('Roman');
   const [wordGoal, setWordGoal] = useState(50000);
   const [coverColor, setCoverColor] = useState(COVER_COLORS[0]);
+
+  const handleSelectTemplate = (tpl: BookTemplate) => {
+    setTemplateId(tpl.id);
+    setGenre(tpl.genre);
+    setWordGoal(tpl.wordGoal);
+    setCoverColor(tpl.coverColor);
+  };
 
   const [seedingDemo, setSeedingDemo] = useState(false);
   const [submittingCreate, setSubmittingCreate] = useState(false);
@@ -72,12 +81,14 @@ export function ProjectHub() {
         author: author.trim(),
         genre: genre.trim(),
         wordGoal: Number(wordGoal) || 50000,
-        coverColor
+        coverColor,
+        templateId
       });
       await loadProjects();
       setCreating(false);
       setTitle('');
       setSubtitle('');
+      handleSelectTemplate(BOOK_TEMPLATES[0]);
       pushToast(`Buchprojekt „${created.title}“ angelegt.`, 'success');
       await openProject(created.id);
     } catch (err) {
@@ -338,11 +349,57 @@ export function ProjectHub() {
             if (!submittingCreate) setCreating(false);
           }}
         >
-          <form className="modal-panel" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()} onSubmit={handleCreate}>
+          <form className="modal-panel" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()} onSubmit={handleCreate}>
             <div className="modal-header">
               <h2>Neues Buchprojekt</h2>
             </div>
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: '72vh', overflowY: 'auto' }}>
+              <div>
+                <label className="field-label">Buch-Vorlage</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+                  {BOOK_TEMPLATES.map((tpl) => {
+                    const isActive = templateId === tpl.id;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        onClick={() => handleSelectTemplate(tpl)}
+                        aria-pressed={isActive}
+                        style={{
+                          textAlign: 'left',
+                          padding: '9px 11px',
+                          borderRadius: 8,
+                          border: isActive ? '2px solid var(--accent)' : '1px solid var(--border)',
+                          background: isActive ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 3,
+                          transition: 'border-color 0.12s, background 0.12s'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                          <span
+                            style={{
+                              width: 9,
+                              height: 9,
+                              borderRadius: '50%',
+                              background: tpl.coverColor,
+                              flexShrink: 0
+                            }}
+                          />
+                          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.25 }}>
+                            {tpl.name}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.3 }}>
+                          {tpl.subtitle}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <div>
                 <label className="field-label">Titel *</label>
                 <input

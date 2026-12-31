@@ -103,7 +103,8 @@ export const createProjectInputSchema = z.object({
   genre: z.string().max(100).optional(),
   coverColor: z.string().max(32).optional(),
   wordGoal: z.number().int().min(0).max(1000000).optional(),
-  dailyWordGoal: z.number().int().min(0).max(50000).optional()
+  dailyWordGoal: z.number().int().min(0).max(50000).optional(),
+  templateId: z.string().max(64).optional()
 });
 
 export const stickyNoteSchema = z.object({
