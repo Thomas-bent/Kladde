@@ -32,7 +32,7 @@ import {
   searchProject,
   summarizeProject
 } from '../services/storageService.js';
-import { seedDemoProject } from '../services/demoProjectService.js';
+import { seedDemoProjectWithStatus } from '../services/demoProjectService.js';
 import { maybeCreateAutoSnapshot } from '../services/snapshotService.js';
 
 export const projectsRouter = Router();
@@ -55,10 +55,12 @@ projectsRouter.post('/', async (req, res, next) => {
   }
 });
 
-projectsRouter.post('/demo', async (_req, res, next) => {
+projectsRouter.post('/demo', async (req, res, next) => {
   try {
-    const meta = await seedDemoProject();
-    res.status(201).json(meta);
+    const forceNew = req.body?.force === true;
+    const { project } = await seedDemoProjectWithStatus({ forceNew });
+    // Keep 201 for backwards compatibility with existing callers/tests (e.g. snapshotDiff.test.ts)
+    res.status(201).json(project);
   } catch (err) {
     next(err);
   }
