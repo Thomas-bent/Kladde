@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { EyeOff } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BookCheck, EyeOff, ShieldCheck } from 'lucide-react';
 import {
+  extractWords,
   STYLE_CATEGORY_LABELS,
   type LanguageToolMatch,
   type StyleAnalysisResult,
@@ -22,6 +23,17 @@ const CAT_COLORS: Record<StyleCategory, string> = {
 };
 
 const ALL_CATEGORIES = Object.keys(STYLE_CATEGORY_LABELS) as StyleCategory[];
+const PROTECT_DB_NAMES_STORAGE_KEY = 'kladde.protectDbNames';
+
+function loadProtectDbNamesDefault(): boolean {
+  try {
+    const raw = window.localStorage.getItem(PROTECT_DB_NAMES_STORAGE_KEY);
+    if (raw === 'false') return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 interface StyleAnalysisPanelProps {
   analysis: StyleAnalysisResult;
@@ -31,13 +43,80 @@ interface StyleAnalysisPanelProps {
 
 export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement }: StyleAnalysisPanelProps) {
   const { settings, updateSettings, setSettingsOpen, pushToast } = useAppStore();
-  const { activeScene, project } = useProjectStore();
+  const { activeScene, project, database } = useProjectStore();
   const [selectedCat, setSelectedCat] = useState<StyleCategory | 'all'>('all');
   const [ltLoading, setLtLoading] = useState(false);
   const [ltMatches, setLtMatches] = useState<LanguageToolMatch[] | null>(null);
+  const [protectDbNames, setProtectDbNames] = useState<boolean>(loadProtectDbNamesDefault);
 
   const locale = project?.language === 'en' ? 'en-US' : 'de-DE';
   const allCategoriesEnabled = ALL_CATEGORIES.every((cat) => settings.styleConfig.categories[cat]);
+
+  const dbNameTokens = useMemo(() => {
+    const tokens = new Set<string>();
+    for (const ent of database.entities) {
+      const sources = [ent.name, ...(ent.aliases ?? [])];
+      for (const source of sources) {
+        if (!source) continue;
+        for (const { word } of extractWords(source)) {
+          const normalized = word.trim().toLocaleLowerCase(locale);
+          if (normalized.length >= 2 && normalized.length <= 60) {
+            tokens.add(normalized);
+          }
+        }
+      }
+    }
+    return Array.from(tokens).sort((a, b) => a.localeCompare(b, locale));
+  }, [database.entities, locale]);
+
+  const ignoredSet = useMemo(
+    () =>
+      new Set(
+        settings.styleConfig.ignoredWords
+          .map((w) => w.trim().toLocaleLowerCase(locale))
+          .filter(Boolean)
+      ),
+    [settings.styleConfig.ignoredWords, locale]
+  );
+
+  const protectedTokenSet = useMemo(
+    () => new Set(protectDbNames ? dbNameTokens : []),
+    [protectDbNames, dbNameTokens]
+  );
+
+  const unsyncedDbTokens = useMemo(
+    () => dbNameTokens.filter((token) => !ignoredSet.has(token)),
+    [dbNameTokens, ignoredSet]
+  );
+
+  const syncedDbCount = dbNameTokens.length - unsyncedDbTokens.length;
+
+  const toggleProtectDbNames = (checked: boolean) => {
+    setProtectDbNames(checked);
+    try {
+      window.localStorage.setItem(PROTECT_DB_NAMES_STORAGE_KEY, String(checked));
+    } catch {
+      // ignore storage quota/access errors
+    }
+  };
+
+  const syncDbNamesToDictionary = () => {
+    if (unsyncedDbTokens.length === 0) {
+      pushToast('Alle Datenbank-Namen sind bereits im Wörterbuch.', 'info');
+      return;
+    }
+    const merged = Array.from(new Set([...ignoredSet, ...unsyncedDbTokens]));
+    void updateSettings({
+      styleConfig: {
+        ...settings.styleConfig,
+        ignoredWords: merged
+      }
+    });
+    pushToast(
+      `${unsyncedDbTokens.length} Datenbank-Namen ins Wörterbuch übernommen.`,
+      'success'
+    );
+  };
 
   const toggleCategory = (cat: StyleCategory) => {
     void updateSettings({
@@ -109,10 +188,34 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
     r.sentenceLengthBuckets.veryLong
   );
 
+  const filteredMatches = useMemo(() => {
+    if (!protectDbNames || protectedTokenSet.size === 0) return analysis.matches;
+    return analysis.matches.filter((m) => {
+      if (m.category !== 'filler' && m.category !== 'repetition') return true;
+      const normalized = m.text.trim().toLocaleLowerCase(locale);
+      return !protectedTokenSet.has(normalized);
+    });
+  }, [analysis.matches, protectDbNames, protectedTokenSet, locale]);
+
+  const hiddenDbMatchCount = analysis.matches.length - filteredMatches.length;
+
+  const displayCounts = useMemo(() => {
+    if (!protectDbNames || protectedTokenSet.size === 0) return analysis.counts;
+    const next = { ...analysis.counts };
+    for (const m of analysis.matches) {
+      if (m.category !== 'filler' && m.category !== 'repetition') continue;
+      const normalized = m.text.trim().toLocaleLowerCase(locale);
+      if (protectedTokenSet.has(normalized)) {
+        next[m.category] = Math.max(0, next[m.category] - 1);
+      }
+    }
+    return next;
+  }, [analysis.counts, analysis.matches, protectDbNames, protectedTokenSet, locale]);
+
   const visibleHits =
     selectedCat === 'all'
-      ? analysis.matches.slice(0, 60)
-      : analysis.matches.filter((m) => m.category === selectedCat).slice(0, 60);
+      ? filteredMatches.slice(0, 60)
+      : filteredMatches.filter((m) => m.category === selectedCat).slice(0, 60);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -177,6 +280,55 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
         </div>
       </div>
 
+      <div className="readability-card" style={{ gap: 7 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <ShieldCheck size={13} color="var(--accent)" />
+            Datenbank-Wörterbuch
+          </span>
+          <span
+            className="badge"
+            title="Anzahl geschützter Begriffe aus Figuren, Orten, Gegenständen & Aliasen"
+            style={{
+              background: protectDbNames && dbNameTokens.length > 0 ? 'var(--success-soft)' : undefined,
+              color: protectDbNames && dbNameTokens.length > 0 ? 'var(--success)' : undefined
+            }}
+          >
+            {dbNameTokens.length} {dbNameTokens.length === 1 ? 'Name' : 'Namen'} geschützt
+          </span>
+        </div>
+
+        <label style={{ fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: 'var(--text-primary)' }}>
+          <input
+            type="checkbox"
+            checked={protectDbNames}
+            onChange={(e) => toggleProtectDbNames(e.target.checked)}
+          />
+          Datenbank-Namen schützen
+        </label>
+
+        {hiddenDbMatchCount > 0 && (
+          <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+            {hiddenDbMatchCount} {hiddenDbMatchCount === 1 ? 'Hinweis' : 'Hinweise'} zu Datenbank-Namen ausgeblendet.
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="btn btn-sm"
+          style={{ justifyContent: 'center', fontSize: 11 }}
+          disabled={dbNameTokens.length === 0 || unsyncedDbTokens.length === 0}
+          onClick={syncDbNamesToDictionary}
+        >
+          <BookCheck size={12} />
+          {dbNameTokens.length === 0
+            ? 'Keine Datenbank-Namen vorhanden'
+            : unsyncedDbTokens.length === 0
+              ? `Alle im Wörterbuch (${syncedDbCount})`
+              : `Alle Datenbank-Namen ins Wörterbuch übernehmen (+${unsyncedDbTokens.length})`}
+        </button>
+      </div>
+
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 6 }}>
           <span className="field-label" style={{ margin: 0 }}>Stil-Kategorien (Live im Text)</span>
@@ -207,7 +359,7 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {ALL_CATEGORIES.map((cat) => {
             const active = settings.styleConfig.categories[cat];
-            const count = analysis.counts[cat];
+            const count = displayCounts[cat];
             return (
               <div
                 key={cat}
