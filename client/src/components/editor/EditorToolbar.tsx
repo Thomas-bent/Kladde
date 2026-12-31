@@ -5,6 +5,7 @@ import {
   AlignLeft,
   AlignVerticalJustifyCenter,
   Bold,
+  Columns2,
   FileText,
   Heading2,
   Heading3,
@@ -30,12 +31,14 @@ interface EditorToolbarProps {
   editor: Editor | null;
   showNavigator: boolean;
   showInspector: boolean;
+  showReferencePane: boolean;
   showFindBar: boolean;
   typewriterMode: boolean;
   smartQuotesEnabled: boolean;
   smartQuoteStyle: SmartQuoteStyle;
   onToggleNavigator: () => void;
   onToggleInspector: () => void;
+  onToggleReferencePane: () => void;
   onToggleFindBar: () => void;
   onToggleTypewriter: () => void;
   onToggleSmartQuotes: () => void;
@@ -48,12 +51,14 @@ export function EditorToolbar({
   editor,
   showNavigator,
   showInspector,
+  showReferencePane,
   showFindBar,
   typewriterMode,
   smartQuotesEnabled,
   smartQuoteStyle,
   onToggleNavigator,
   onToggleInspector,
+  onToggleReferencePane,
   onToggleFindBar,
   onToggleTypewriter,
   onToggleSmartQuotes,
@@ -281,6 +286,16 @@ export function EditorToolbar({
           </span>
         </button>
       )}
+      <button
+        type="button"
+        className={`icon-btn ${showReferencePane ? 'active' : ''}`}
+        title="Geteilte Ansicht (Referenz-Szene / Steckbrief)"
+        aria-label="Geteilte Ansicht (Referenz-Szene / Steckbrief)"
+        aria-pressed={showReferencePane}
+        onClick={onToggleReferencePane}
+      >
+        <Columns2 size={15} />
+      </button>
       <button
         className={`icon-btn ${showInspector ? 'active' : ''}`}
         title="Analyse & Metadaten ein-/ausblenden"
