@@ -88,7 +88,7 @@ jobs:
           cat release_notes.md
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ env.ARCHIVE_NAME }}
           body_path: release_notes.md
@@ -135,7 +135,7 @@ jobs:
         run: npx electron-builder --config desktop/electron-builder.yml --win --publish never
 
       - name: Upload Windows installers to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           files: |
