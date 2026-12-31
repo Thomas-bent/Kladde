@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   BookOpen,
   Clock,
   Download,
@@ -25,6 +26,7 @@ const NAV_ITEMS: { id: ActiveView; label: string; icon: typeof Feather }[] = [
   { id: 'timeline', label: 'Zeitstrahl', icon: Clock },
   { id: 'pinboard', label: 'Denkbrett', icon: LayoutGrid },
   { id: 'database', label: 'Datenbank', icon: Users },
+  { id: 'stats', label: 'Statistik', icon: BarChart3 },
   { id: 'export', label: 'Export & Backups', icon: Download }
 ];
 
