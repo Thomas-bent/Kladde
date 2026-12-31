@@ -17,7 +17,9 @@ import {
   ExternalLink,
   FolderPlus,
   GripVertical,
+  LayoutGrid,
   Plus,
+  Table2,
   Trash2,
   X
 } from 'lucide-react';
@@ -35,6 +37,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { generateOrganizerCsv } from '../../utils/organizerCsv';
 import { triggerBlobDownload } from '../export/PrintPreview';
+import { CorkboardGrid } from './CorkboardGrid';
 
 type SortKey = 'title' | 'status' | 'timelineDate' | 'wordCount';
 type SortDirection = 'asc' | 'desc';
@@ -292,6 +295,7 @@ export function OrganizerView() {
   const [plotFilter, setPlotFilter] = useState<string>('all');
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [viewMode, setViewMode] = useState<'table' | 'corkboard'>('table');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const selectAllRef = useRef<HTMLInputElement | null>(null);
 
@@ -482,6 +486,51 @@ export function OrganizerView() {
         </div>
 
         <div className="module-toolbar-group">
+          <div
+            role="group"
+            aria-label="Ansicht wechseln"
+            style={{
+              display: 'inline-flex',
+              border: '1px solid var(--border)',
+              borderRadius: 6,
+              overflow: 'hidden',
+              background: 'var(--bg-elevated)'
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-pressed={viewMode === 'table'}
+              title="Tabellenansicht"
+              onClick={() => setViewMode('table')}
+              style={{
+                border: 'none',
+                borderRadius: 0,
+                background: viewMode === 'table' ? 'var(--accent-soft)' : 'transparent',
+                color: viewMode === 'table' ? 'var(--accent)' : 'var(--text-secondary)',
+                fontWeight: viewMode === 'table' ? 600 : 400
+              }}
+            >
+              <Table2 size={13} /> Tabelle
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-pressed={viewMode === 'corkboard'}
+              title="Korkwand (Karteikarten)"
+              onClick={() => setViewMode('corkboard')}
+              style={{
+                border: 'none',
+                borderLeft: '1px solid var(--border)',
+                borderRadius: 0,
+                background: viewMode === 'corkboard' ? 'var(--accent-soft)' : 'transparent',
+                color: viewMode === 'corkboard' ? 'var(--accent)' : 'var(--text-secondary)',
+                fontWeight: viewMode === 'corkboard' ? 600 : 400
+              }}
+            >
+              <LayoutGrid size={13} /> Korkwand
+            </button>
+          </div>
           <span className="badge">{totalWords.toLocaleString('de-DE')} Wörter</span>
           <button className="btn btn-sm" onClick={handleExportCsv} title="Tabelle als CSV exportieren">
             <Download size={13} /> CSV exportieren
@@ -569,129 +618,158 @@ export function OrganizerView() {
         </div>
       )}
 
-      <div className="organizer-scroll">
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={allSceneIds} strategy={verticalListSortingStrategy}>
-            <table className="organizer-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 54 }}>
-                    <input
-                      ref={selectAllRef}
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      disabled={visibleSceneIds.length === 0}
-                      onChange={toggleSelectAllVisible}
-                      title="Alle sichtbaren Szenen auswählen"
-                      aria-label="Alle sichtbaren Szenen auswählen"
-                      style={{ cursor: visibleSceneIds.length === 0 ? 'default' : 'pointer', margin: 0 }}
+      {viewMode === 'corkboard' ? (
+        <CorkboardGrid
+          chapterRows={chapterRows}
+          allChapters={project.chapters}
+          characters={characters}
+          locations={locations}
+          plotlines={project.plotlines}
+          charsPerPage={settings.normseiteCharsPerPage}
+          selectedIds={activeSelectedIds}
+          dragDisabled={sortKey !== null}
+          onToggleSelect={toggleSelectScene}
+          onOpenScene={(sceneId) => void openScene(sceneId, true)}
+          onUpdateScene={(sceneId, patch) => updateSceneMeta(sceneId, patch)}
+          onUpdateChapter={(chapterId, patch) => updateChapterMeta(chapterId, patch)}
+          onAddScene={(chapterId) => void addScene(chapterId)}
+          onDeleteScene={(sc) => {
+            if (window.confirm(`Szene „${sc.title}“ wirklich löschen?`)) {
+              setSelectedIds((prev) => {
+                const next = new Set(prev);
+                next.delete(sc.id);
+                return next;
+              });
+              void deleteScene(sc.id);
+            }
+          }}
+          onReplaceChapters={(nextChapters) => void replaceChapters(nextChapters)}
+        />
+      ) : (
+        <div className="organizer-scroll">
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={allSceneIds} strategy={verticalListSortingStrategy}>
+              <table className="organizer-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 54 }}>
+                      <input
+                        ref={selectAllRef}
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        disabled={visibleSceneIds.length === 0}
+                        onChange={toggleSelectAllVisible}
+                        title="Alle sichtbaren Szenen auswählen"
+                        aria-label="Alle sichtbaren Szenen auswählen"
+                        style={{ cursor: visibleSceneIds.length === 0 ? 'default' : 'pointer', margin: 0 }}
+                      />
+                    </th>
+                    <SortableHeader
+                      label="Szene"
+                      sortKey="title"
+                      activeKey={sortKey}
+                      direction={sortDirection}
+                      onToggle={toggleSort}
                     />
-                  </th>
-                  <SortableHeader
-                    label="Szene"
-                    sortKey="title"
-                    activeKey={sortKey}
-                    direction={sortDirection}
-                    onToggle={toggleSort}
-                  />
-                  <th>Zusammenfassung</th>
-                  <SortableHeader
-                    label="Status"
-                    sortKey="status"
-                    activeKey={sortKey}
-                    direction={sortDirection}
-                    onToggle={toggleSort}
-                  />
-                  <th>POV</th>
-                  <th>Ort</th>
-                  <th>Handlungsstrang</th>
-                  <SortableHeader
-                    label="Zeitpunkt"
-                    sortKey="timelineDate"
-                    activeKey={sortKey}
-                    direction={sortDirection}
-                    onToggle={toggleSort}
-                  />
-                  <SortableHeader
-                    label="Wörter"
-                    sortKey="wordCount"
-                    activeKey={sortKey}
-                    direction={sortDirection}
-                    onToggle={toggleSort}
-                    align="right"
-                  />
-                  <th style={{ textAlign: 'right' }}>NS</th>
-                  <th>Aktionen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {chapterRows.map(({ chapter, visibleScenes }) => {
-                  const chWords = chapter.scenes.reduce((a, s) => a + s.wordCount, 0);
-                  return (
-                    <React.Fragment key={chapter.id}>
-                      <tr className="organizer-chapter-row">
-                        <td colSpan={8}>
-                          <input
-                            className="organizer-cell-input"
-                            style={{ fontWeight: 700, fontFamily: 'var(--font-serif)', fontSize: 13.5 }}
-                            value={chapter.title}
-                            onChange={(e) => updateChapterMeta(chapter.id, { title: e.target.value })}
+                    <th>Zusammenfassung</th>
+                    <SortableHeader
+                      label="Status"
+                      sortKey="status"
+                      activeKey={sortKey}
+                      direction={sortDirection}
+                      onToggle={toggleSort}
+                    />
+                    <th>POV</th>
+                    <th>Ort</th>
+                    <th>Handlungsstrang</th>
+                    <SortableHeader
+                      label="Zeitpunkt"
+                      sortKey="timelineDate"
+                      activeKey={sortKey}
+                      direction={sortDirection}
+                      onToggle={toggleSort}
+                    />
+                    <SortableHeader
+                      label="Wörter"
+                      sortKey="wordCount"
+                      activeKey={sortKey}
+                      direction={sortDirection}
+                      onToggle={toggleSort}
+                      align="right"
+                    />
+                    <th style={{ textAlign: 'right' }}>NS</th>
+                    <th>Aktionen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chapterRows.map(({ chapter, visibleScenes }) => {
+                    const chWords = chapter.scenes.reduce((a, s) => a + s.wordCount, 0);
+                    return (
+                      <React.Fragment key={chapter.id}>
+                        <tr className="organizer-chapter-row">
+                          <td colSpan={8}>
+                            <input
+                              className="organizer-cell-input"
+                              style={{ fontWeight: 700, fontFamily: 'var(--font-serif)', fontSize: 13.5 }}
+                              value={chapter.title}
+                              onChange={(e) => updateChapterMeta(chapter.id, { title: e.target.value })}
+                            />
+                          </td>
+                          <td style={{ textAlign: 'right', fontSize: 12 }}>
+                            {chWords.toLocaleString('de-DE')}
+                          </td>
+                          <td style={{ textAlign: 'right', fontSize: 12, color: 'var(--text-muted)' }}>
+                            {formatNormseiten(
+                              calculateNormseiten(
+                                chapter.scenes.reduce((a, s) => a + s.charCount, 0),
+                                settings.normseiteCharsPerPage
+                              )
+                            )}
+                          </td>
+                          <td>
+                            <button
+                              className="btn btn-sm"
+                              style={{ height: 24, fontSize: 11 }}
+                              onClick={() => void addScene(chapter.id)}
+                            >
+                              <Plus size={11} /> Szene
+                            </button>
+                          </td>
+                        </tr>
+                        {visibleScenes.map((sc) => (
+                          <OrganizerRow
+                            key={sc.id}
+                            scene={sc}
+                            characters={characters}
+                            locations={locations}
+                            plotlines={project.plotlines}
+                            charsPerPage={settings.normseiteCharsPerPage}
+                            selected={activeSelectedIds.has(sc.id)}
+                            dragDisabled={sortKey !== null}
+                            onToggleSelect={() => toggleSelectScene(sc.id)}
+                            onOpen={() => void openScene(sc.id, true)}
+                            onUpdate={(patch) => updateSceneMeta(sc.id, patch)}
+                            onDelete={() => {
+                              if (window.confirm(`Szene „${sc.title}“ wirklich löschen?`)) {
+                                setSelectedIds((prev) => {
+                                  const next = new Set(prev);
+                                  next.delete(sc.id);
+                                  return next;
+                                });
+                                void deleteScene(sc.id);
+                              }
+                            }}
                           />
-                        </td>
-                        <td style={{ textAlign: 'right', fontSize: 12 }}>
-                          {chWords.toLocaleString('de-DE')}
-                        </td>
-                        <td style={{ textAlign: 'right', fontSize: 12, color: 'var(--text-muted)' }}>
-                          {formatNormseiten(
-                            calculateNormseiten(
-                              chapter.scenes.reduce((a, s) => a + s.charCount, 0),
-                              settings.normseiteCharsPerPage
-                            )
-                          )}
-                        </td>
-                        <td>
-                          <button
-                            className="btn btn-sm"
-                            style={{ height: 24, fontSize: 11 }}
-                            onClick={() => void addScene(chapter.id)}
-                          >
-                            <Plus size={11} /> Szene
-                          </button>
-                        </td>
-                      </tr>
-                      {visibleScenes.map((sc) => (
-                        <OrganizerRow
-                          key={sc.id}
-                          scene={sc}
-                          characters={characters}
-                          locations={locations}
-                          plotlines={project.plotlines}
-                          charsPerPage={settings.normseiteCharsPerPage}
-                          selected={activeSelectedIds.has(sc.id)}
-                          dragDisabled={sortKey !== null}
-                          onToggleSelect={() => toggleSelectScene(sc.id)}
-                          onOpen={() => void openScene(sc.id, true)}
-                          onUpdate={(patch) => updateSceneMeta(sc.id, patch)}
-                          onDelete={() => {
-                            if (window.confirm(`Szene „${sc.title}“ wirklich löschen?`)) {
-                              setSelectedIds((prev) => {
-                                const next = new Set(prev);
-                                next.delete(sc.id);
-                                return next;
-                              });
-                              void deleteScene(sc.id);
-                            }
-                          }}
-                        />
-                      ))}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </SortableContext>
-        </DndContext>
-      </div>
+                        ))}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </SortableContext>
+          </DndContext>
+        </div>
+      )}
     </div>
   );
 }

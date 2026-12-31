@@ -51,6 +51,7 @@ export const api = {
     coverColor?: string;
     wordGoal?: number;
     dailyWordGoal?: number;
+    templateId?: string;
   }) => requestJson<ProjectMeta>('/api/projects', { method: 'POST', body: JSON.stringify(input) }),
   seedDemoProject: () => requestJson<ProjectMeta>('/api/projects/demo', { method: 'POST' }),
   getProject: (id: string) => requestJson<ProjectMeta>(`/api/projects/${id}`),

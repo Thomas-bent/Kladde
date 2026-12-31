@@ -10,3 +10,4 @@ export * from './stats.js';
 export * from './sceneOps.js';
 export * from './sprint.js';
 export * from './pacing.js';
+export * from './templates.js';
