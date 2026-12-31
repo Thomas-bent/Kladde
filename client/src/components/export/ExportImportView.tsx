@@ -5,6 +5,7 @@ import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { ExposeExportCard } from './ExposeExportCard';
+import { DocxImportCard, EpubExportCard } from './EpubAndDocxImportCards';
 import { PrintPreview, triggerBlobDownload, type PrintPreset } from './PrintPreview';
 import { ProjectArchiveCard } from './ProjectArchiveCard';
 import { SnapshotDiffModal } from './SnapshotDiffModal';
@@ -300,6 +301,14 @@ export function ExportImportView() {
                     <Download size={14} /> {exportingKey === 'md' ? 'Wird erstellt…' : 'Markdown laden'}
                   </button>
                 </div>
+
+                <EpubExportCard
+                  project={project}
+                  selectedChapterIds={selectedChapterIds}
+                  includeTitlePage={includeTitlePage}
+                  includeSceneTitles={includeSceneTitles}
+                  disabled={exportingKey !== null}
+                />
               </div>
 
               <ExposeExportCard project={project} />
@@ -307,7 +316,9 @@ export function ExportImportView() {
           )}
 
           {tab === 'import' && (
-            <div className="card-box" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <>
+              <DocxImportCard currentProjectId={project.id} />
+              <div className="card-box" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <h3 style={{ margin: 0, fontFamily: 'var(--font-serif)' }}>Markdown / TXT importieren</h3>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
                 Erkennt automatisch Kapitelüberschriften (`# Kapitel`, `Kapitel 1`) sowie Szenen (`## Szene`, `***`, `---`).
@@ -349,6 +360,7 @@ export function ExportImportView() {
                 </div>
               )}
             </div>
+            </>
           )}
 
           {tab === 'backups' && (

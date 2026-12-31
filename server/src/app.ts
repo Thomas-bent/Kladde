@@ -8,6 +8,7 @@ import { snapshotsRouter } from './routes/snapshots.js';
 import { consistencyRouter } from './routes/consistency.js';
 import { exposeRouter } from './routes/expose.js';
 import { exportImportRouter } from './routes/exportImport.js';
+import { epubDocxRouter } from './routes/epubDocx.js';
 import { archiveRouter } from './routes/archive.js';
 import { languageToolRouter } from './routes/languageTool.js';
 
@@ -24,6 +25,7 @@ export function createApp() {
   app.use('/api/settings', settingsRouter);
   app.use('/api', archiveRouter);
   app.use('/api', exportImportRouter);
+  app.use('/api', epubDocxRouter);
   app.use('/api/projects', projectsRouter);
   app.use('/api/projects/:id/assets', assetsRouter);
   app.use('/api/projects/:id/snapshots', snapshotsRouter);
