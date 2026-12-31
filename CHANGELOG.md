@@ -7,6 +7,14 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
+### Hinzugefügt
+
+- **Exposé- & Pitch-Generator (DOCX & Markdown)**: Erzeugt verlagsfertige Exposés mit Eckdaten (Wörter, Normseiten, Genre), optionalem Klappentext/Pitch & Zielgruppe, Hauptfiguren, Handlungssträngen und Kapitel-/Szenen-Handlungsübersicht.
+- **Offline-Thesaurus & Wortfrequenz („Wortschatz“-Tab)**: 100 % lokales deutsches Synonym-Wörterbuch (47 Bedeutungsfelder / über 800 Wörter inkl. Beugungserkennung und Ein-Klick-Ersetzen im Editor) sowie Top-15-Wortfrequenz-Analyse pro Szene.
+- **Organizer- & Denkbrett-Upgrades**: Spalten-Sortierung, Mehrfachauswahl mit Sammel-Aktionen (Status & Handlungsstrang) und Excel-kompatibler CSV-Export im Organizer; Umbenennen und Vektor-SVG-Export für Denkbretter.
+
 ## [1.3.0] - 2026-12-31
 
 ### Behoben
@@ -57,7 +65,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Thomas-bent/Kladde/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Thomas-bent/Kladde/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Thomas-bent/Kladde/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Thomas-bent/Kladde/compare/v1.0.0...v1.1.0
