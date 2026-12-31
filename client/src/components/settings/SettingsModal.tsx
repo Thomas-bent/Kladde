@@ -1,7 +1,20 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { ExternalLink, FolderOpen, X } from 'lucide-react';
 import type { EditorLayoutMode, FontFamilyMode, PaperFormat, ThemeMode } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
+
+interface KladdeDesktopBridge {
+  isDesktop: boolean;
+  version: string;
+  selectDirectory: () => Promise<string | null>;
+  openFolder: (dirPath: string) => Promise<void>;
+}
+
+declare global {
+  interface Window {
+    kladdeDesktop?: KladdeDesktopBridge;
+  }
+}
 
 type SettingsTab = 'appearance' | 'storage' | 'style' | 'languagetool';
 
@@ -210,6 +223,52 @@ export function SettingsModal() {
                     Übernehmen
                   </button>
                 </div>
+                {window.kladdeDesktop?.isDesktop && (
+                  <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        void (async () => {
+                          try {
+                            const selected = await window.kladdeDesktop?.selectDirectory();
+                            if (!selected) return;
+                            setRootDirDraft(selected);
+                            await updateSettings({ projectsRootDir: selected });
+                            pushToast('Projektordner aktualisiert.', 'success');
+                          } catch (err) {
+                            pushToast(
+                              err instanceof Error ? err.message : 'Ordner konnte nicht ausgewählt werden.',
+                              'error'
+                            );
+                          }
+                        })();
+                      }}
+                    >
+                      <FolderOpen size={14} />
+                      Ordner wählen…
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        void (async () => {
+                          try {
+                            await window.kladdeDesktop?.openFolder(settings.projectsRootDir);
+                          } catch (err) {
+                            pushToast(
+                              err instanceof Error ? err.message : 'Ordner konnte nicht geöffnet werden.',
+                              'error'
+                            );
+                          }
+                        })();
+                      }}
+                    >
+                      <ExternalLink size={14} />
+                      Im Explorer öffnen
+                    </button>
+                  </div>
+                )}
                 <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 4 }}>
                   Jedes Buchprojekt wird als eigener, Git-freundlicher Ordner mit lesbaren JSON-Dateien gespeichert.
                 </div>

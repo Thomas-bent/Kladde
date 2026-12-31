@@ -1,0 +1,46 @@
+appId: de.kladde.app
+productName: Kladde
+copyright: Copyright © Kladde Contributors
+publish: null
+
+directories:
+  app: desktop/app
+  output: desktop/release
+
+npmRebuild: false
+asar: true
+asarUnpack:
+  - node_modules/pdfkit/js/data/**
+
+files:
+  - "**/*"
+  - "node_modules/**/*"
+  - "!**/__tests__/**"
+  - "!**/*.test.*"
+  - "!**/*.map"
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  icon: desktop/assets/icon.ico
+  artifactName: "Kladde-${version}-${arch}.${ext}"
+
+nsis:
+  artifactName: "Kladde-Setup-${version}.${ext}"
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Kladde
+  installerLanguages:
+    - de_DE
+  language: "1031"
+  uninstallDisplayName: Kladde
+
+portable:
+  artifactName: "Kladde-Portable-${version}.${ext}"
