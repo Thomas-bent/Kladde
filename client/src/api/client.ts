@@ -156,6 +156,27 @@ export const api = {
     return { blob, filename: match?.[1] ?? 'manuskript.docx' };
   },
 
+  downloadPdf: async (
+    projectId: string,
+    options: {
+      preset: 'a4' | 'a5' | 'normseite';
+      includeTitlePage: boolean;
+      includeSceneTitles: boolean;
+      chapterIds?: string[];
+    }
+  ) => {
+    const res = await fetch(`/api/projects/${projectId}/export/pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) throw new Error(`PDF-Export fehlgeschlagen (HTTP ${res.status})`);
+    const blob = await res.blob();
+    const disp = res.headers.get('Content-Disposition') ?? '';
+    const match = disp.match(/filename="([^"]+)"/);
+    return { blob, filename: match?.[1] ?? 'manuskript.pdf' };
+  },
+
   downloadMarkdown: async (
     projectId: string,
     options: { includeFrontmatter: boolean; includeSceneTitles: boolean; chapterIds?: string[] }

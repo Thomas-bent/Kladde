@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { parseImportedText, slugify, type SceneDocument } from '@kladde/shared';
 import { generateDocxBuffer } from '../services/docxService.js';
 import { generateMarkdown } from '../services/markdownService.js';
+import { generatePdfBuffer, type PdfPreset } from '../services/pdfService.js';
 import {
   addChapter,
   addScene,
@@ -50,6 +51,34 @@ exportImportRouter.post('/projects/:id/export/docx', async (req, res, next) => {
       'Content-Type',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     );
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(buffer);
+  } catch (err) {
+    next(err);
+  }
+});
+
+exportImportRouter.post('/projects/:id/export/pdf', async (req, res, next) => {
+  try {
+    const project = await getProject(req.params.id);
+    const rawPreset = req.body?.preset;
+    const preset: PdfPreset =
+      rawPreset === 'a5' || rawPreset === 'normseite' ? rawPreset : 'a4';
+    const includeTitlePage = req.body?.includeTitlePage !== false;
+    const includeSceneTitles = Boolean(req.body?.includeSceneTitles);
+    const chapterIds = Array.isArray(req.body?.chapterIds) ? (req.body.chapterIds as string[]) : undefined;
+
+    const scenesMap = await loadScenesMap(req.params.id, chapterIds);
+    const buffer = await generatePdfBuffer(project, scenesMap, {
+      preset,
+      includeTitlePage,
+      includeSceneTitles,
+      chapterIds
+    });
+
+    const suffix = preset === 'a4' ? '' : `-${preset}`;
+    const filename = `${slugify(project.title)}${suffix}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(buffer);
   } catch (err) {
