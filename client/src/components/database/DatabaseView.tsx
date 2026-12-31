@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BookMarked, MapPin, Network, Package, Plus, Users } from 'lucide-react';
+import { BookMarked, Download, MapPin, Network, Package, Plus, ShieldCheck, Users } from 'lucide-react';
 import {
   createId,
   DEFAULT_ENTITY_FIELDS,
@@ -10,6 +10,7 @@ import {
 } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
+import { ConsistencyPanel } from './ConsistencyPanel';
 import { EntityEditor } from './EntityEditor';
 import { RelationshipGraph } from './RelationshipGraph';
 
@@ -23,8 +24,10 @@ const TABS: { id: EntityType | 'graph'; label: string; icon: typeof Users }[] = 
 
 export function DatabaseView() {
   const { selectedEntityId, selectedDbTab, setSelectedEntity, pushToast } = useAppStore();
-  const { project, database, updateDatabase } = useProjectStore();
+  const { project, database, updateDatabase, openEntity } = useProjectStore();
   const [search, setSearch] = useState('');
+  const [showConsistency, setShowConsistency] = useState(false);
+  const [downloadingBible, setDownloadingBible] = useState(false);
 
   const filtered = useMemo(() => {
     if (selectedDbTab === 'graph') return [];
@@ -82,6 +85,36 @@ export function DatabaseView() {
     setSelectedEntity(null);
   };
 
+  const downloadStoryBible = async () => {
+    setDownloadingBible(true);
+    try {
+      const res = await fetch(`/api/projects/${project.id}/bible/markdown`);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const disp = res.headers.get('Content-Disposition') ?? '';
+      const match = disp.match(/filename="([^"]+)"/);
+      const filename = match?.[1] ?? `${project.id}-serienbibel.md`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      pushToast(`Serienbibel „${filename}“ heruntergeladen.`, 'success');
+    } catch (err) {
+      pushToast(
+        `Serienbibel-Export fehlgeschlagen: ${err instanceof Error ? err.message : ''}`,
+        'error'
+      );
+    } finally {
+      setDownloadingBible(false);
+    }
+  };
+
   return (
     <div className="module-view">
       <div className="module-toolbar">
@@ -89,8 +122,11 @@ export function DatabaseView() {
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              className={`btn btn-sm ${selectedDbTab === id ? 'btn-primary' : ''}`}
-              onClick={() => setSelectedEntity(null, id)}
+              className={`btn btn-sm ${!showConsistency && selectedDbTab === id ? 'btn-primary' : ''}`}
+              onClick={() => {
+                setShowConsistency(false);
+                setSelectedEntity(null, id);
+              }}
             >
               <Icon size={13} /> {label}
               {id !== 'graph' && (
@@ -100,15 +136,37 @@ export function DatabaseView() {
               )}
             </button>
           ))}
-        </div>
-        {selectedDbTab !== 'graph' && (
-          <button className="btn btn-sm btn-primary" onClick={createEntity}>
-            <Plus size={13} /> Neu anlegen
+          <button
+            className={`btn btn-sm ${showConsistency ? 'btn-primary' : ''}`}
+            onClick={() => setShowConsistency(true)}
+          >
+            <ShieldCheck size={13} /> Prüfbericht
           </button>
-        )}
+        </div>
+        <div className="module-toolbar-group">
+          <button
+            className="btn btn-sm"
+            disabled={downloadingBible}
+            onClick={() => void downloadStoryBible()}
+          >
+            <Download size={13} /> {downloadingBible ? 'Exportiert …' : 'Serienbibel (.md)'}
+          </button>
+          {!showConsistency && selectedDbTab !== 'graph' && (
+            <button className="btn btn-sm btn-primary" onClick={createEntity}>
+              <Plus size={13} /> Neu anlegen
+            </button>
+          )}
+        </div>
       </div>
 
-      {selectedDbTab === 'graph' ? (
+      {showConsistency ? (
+        <ConsistencyPanel
+          onSelectEntity={(id) => {
+            setShowConsistency(false);
+            openEntity(id);
+          }}
+        />
+      ) : selectedDbTab === 'graph' ? (
         <RelationshipGraph
           onSelectEntity={(id) => {
             const ent = database.entities.find((e) => e.id === id);
