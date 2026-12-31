@@ -5,6 +5,7 @@ import { settingsRouter } from './routes/settings.js';
 import { projectsRouter } from './routes/projects.js';
 import { assetsRouter } from './routes/assets.js';
 import { snapshotsRouter } from './routes/snapshots.js';
+import { consistencyRouter } from './routes/consistency.js';
 import { exportImportRouter } from './routes/exportImport.js';
 import { languageToolRouter } from './routes/languageTool.js';
 
@@ -23,6 +24,7 @@ export function createApp() {
   app.use('/api/projects', projectsRouter);
   app.use('/api/projects/:id/assets', assetsRouter);
   app.use('/api/projects/:id/snapshots', snapshotsRouter);
+  app.use('/api/projects/:id', consistencyRouter);
   app.use('/api/languagetool', languageToolRouter);
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
