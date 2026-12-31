@@ -34,6 +34,15 @@ Danach im Browser **http://localhost:5173** öffnen (das lokale Backend läuft a
 
 Beim ersten Start legt Kladde automatisch das deutsche Beispielprojekt *„Schatten über dem Nebelhafen“* im Ordner `projects/` an. Der Projektordner lässt sich in den Programmeinstellungen ändern.
 
+## Desktop-App (Windows)
+
+Kladde lässt sich als eigenständige Electron-Desktop-App mit lokal integriertem Backend und nativem Windows-Ordnerdialog starten oder als Installer bauen:
+
+- `npm run dev:desktop` — Baut alle Workspaces und startet Kladde als Desktop-App
+- `npm run dist:win` — Erzeugt Windows-Installer (`Kladde-Setup-*.exe`) und portable Version (`Kladde-Portable-*.exe`) in `desktop/release/`
+
+Fertige Windows-Installer (`Kladde-Setup-*.exe` & `Kladde-Portable-*.exe`) werden bei jedem Release-Tag automatisch an die [GitHub Releases](https://github.com/Thomas-bent/Kladde/releases) angehängt.
+
 ## Weitere Skripte
 
 - `npm run typecheck` — TypeScript-Prüfung über alle Workspaces

@@ -7,6 +7,14 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-31
+
+### Hinzugefügt
+
+- **Eigenständige Desktop-App & Windows-Installer (`@kladde/desktop`)**: Electron-Desktop-App mit deutschem Menü, nativem Windows-Ordner-Auswahldialog, eigenem Icon, Single-Instance-Lock, schreibschutz-sicherer Projekt-Ablage (`Dokumente\Kladde` & `userData`) und automatischem GitHub-Actions-Release-Job für `Kladde-Setup-2.0.0.exe` (NSIS-Installer) und `Kladde-Portable-2.0.0.exe`.
+- **Korkwand-Ansicht & 5 Buch-Vorlagen**: Taktile Indexkarten-Ansicht (Korkwand) mit Drag-&-Drop im Organizer sowie 5 fertige Roman-/Sachbuch-Vorlagen (*Leeres Buch*, *Drei-Akt-Struktur*, *Heldenreise*, *Krimi*, *Sachbuch*) im Projekt-Hub.
+- **Szenen-Versionen, Projekt-Wörterbuch & Bundle-Optimierung**: Individuelle Szenen-Versionen mit Inline-Diff & sicherer Wiederherstellung im neuen Inspector-Tab *Versionen*, automatischer Schutz aller Datenbank-Namen/Aliase in der Stilanalyse sowie Vite-Code-Splitting ohne Chunk-Größenwarnung.
+
 ## [1.6.0] - 2026-12-31
 
 ### Hinzugefügt
@@ -81,7 +89,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Thomas-bent/Kladde/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Thomas-bent/Kladde/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Thomas-bent/Kladde/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Thomas-bent/Kladde/compare/v1.3.0...v1.4.0

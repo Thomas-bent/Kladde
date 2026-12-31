@@ -5,3 +5,5 @@ app-settings.json
 projects/
 .DS_Store
 Thumbs.db
+desktop/release/
+desktop/app/
