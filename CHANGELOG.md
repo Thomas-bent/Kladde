@@ -7,6 +7,14 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-31
+
+### Hinzugefügt
+
+- **Szenen-Werkzeuge (Teilen, Duplizieren & Zusammenführen)**: Szenen lassen sich nun direkt an der Cursor-Position im Editor teilen, im Navigator duplizieren sowie mit der nächsten Szene im selben Kapitel zusammenführen (inklusive Erhalt und Deduplizierung von Klemmbrett-Notizen und Inline-Kommentaren).
+- **Visueller Snapshot-Vergleich**: Neuer Endpunkt `GET /api/projects/:id/snapshots/:snapId/diff` und ein integriertes Diff-Modal in der Export/Backup-Ansicht mit Gesamt-Wort-Delta, Übersicht über geänderte, neue und gelöschte Szenen, zeilenweisem Vergleich sowie direkter Wiederherstellung aus dem Modal heraus.
+- **Manuskript-Konsistenzprüfer & Serienbibel-Export**: Neuer Tab *„Prüfbericht“* in der Datenbank zur automatischen Prüfung auf Strukturfehler (leere Kapitel, Szenen ohne Text/Zusammenfassung/POV/Handlungsstrang, defekte Referenzen), Zeitstrahl-Datumsfehler, verwaiste Einträge, doppelte Aliase und offene Kommentare — jeweils mit Direkt-Sprung zur betroffenen Szene oder zum Eintrag. Ergänzt durch den Export der gesamten Serienbibel als Markdown-Datei (`.md`).
+
 ## [1.1.0] - 2026-12-31
 
 ### Hinzugefügt
@@ -34,6 +42,7 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Thomas-bent/Kladde/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Thomas-bent/Kladde/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Thomas-bent/Kladde/releases/tag/v1.0.0
