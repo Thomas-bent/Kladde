@@ -17,6 +17,7 @@ import {
   PanelRight,
   Quote,
   Redo2,
+  Scissors,
   Search,
   Strikethrough,
   Underline,
@@ -40,6 +41,7 @@ interface EditorToolbarProps {
   onToggleSmartQuotes: () => void;
   onChangeSmartQuoteStyle: (style: SmartQuoteStyle) => void;
   onAddComment: () => void;
+  onSplitScene: () => void;
 }
 
 export function EditorToolbar({
@@ -56,7 +58,8 @@ export function EditorToolbar({
   onToggleTypewriter,
   onToggleSmartQuotes,
   onChangeSmartQuoteStyle,
-  onAddComment
+  onAddComment,
+  onSplitScene
 }: EditorToolbarProps) {
   const { settings, updateSettings } = useAppStore();
 
@@ -194,6 +197,15 @@ export function EditorToolbar({
 
       <button className="icon-btn" title="Inline-Kommentar zur Auswahl hinzufügen" onClick={onAddComment}>
         <MessageSquarePlus size={14} />
+      </button>
+      <button
+        type="button"
+        className="icon-btn"
+        title="Szene hier teilen"
+        aria-label="Szene hier teilen"
+        onClick={onSplitScene}
+      >
+        <Scissors size={14} />
       </button>
       <button
         className={`icon-btn ${showFindBar ? 'active' : ''}`}

@@ -5,3 +5,4 @@ export * from './importParser.js';
 export * from './entities/entityMatcher.js';
 export * from './style/index.js';
 export * from './stats.js';
+export * from './sceneOps.js';
