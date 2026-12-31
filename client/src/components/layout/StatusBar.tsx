@@ -1,8 +1,14 @@
+import { Keyboard } from 'lucide-react';
 import { calculateNormseiten, formatNormseiten } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
+import { SprintTimerWidget } from './SprintTimerWidget';
 
-export function StatusBar() {
+interface StatusBarProps {
+  onOpenShortcuts?: () => void;
+}
+
+export function StatusBar({ onOpenShortcuts }: StatusBarProps) {
   const { settings } = useAppStore();
   const { project, activeSceneId, saveStatus, readabilityFlesch } = useProjectStore();
 
@@ -68,6 +74,18 @@ export function StatusBar() {
           <span className="status-dot" style={{ background: dotColor }} />
           {saveLabel}
         </span>
+        <SprintTimerWidget totalWords={totalWords} />
+        <button
+          type="button"
+          className="status-pill"
+          title="Tastenkürzel anzeigen (Shift+?)"
+          aria-label="Tastenkürzel anzeigen"
+          onClick={onOpenShortcuts}
+          style={{ cursor: 'pointer', color: 'var(--text-secondary)' }}
+        >
+          <Keyboard size={12} />
+          <span>?</span>
+        </button>
       </div>
     </footer>
   );
