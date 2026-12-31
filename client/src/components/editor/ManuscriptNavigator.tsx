@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { SCENE_STATUS_COLORS, todayIsoDate, type ChapterMeta, type SceneMeta } from '@kladde/shared';
 import { useProjectStore } from '../../store/useProjectStore';
+import { TrashModal } from './TrashModal';
 
 function SortableSceneItem({
   scene,
@@ -132,6 +133,32 @@ export function ManuscriptNavigator() {
   } = useProjectStore();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [trashCount, setTrashCount] = useState(0);
+
+  const projectId = project?.id ?? null;
+  const totalSceneCount = project
+    ? project.chapters.reduce((sum, ch) => sum + ch.scenes.length, 0)
+    : 0;
+
+  const refreshTrashCount = useCallback(async () => {
+    if (!projectId) {
+      setTrashCount(0);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/trash`);
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: unknown[] };
+      setTrashCount(Array.isArray(data.items) ? data.items.length : 0);
+    } catch {
+      // ignore transient network failure for subtle badge
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    void refreshTrashCount();
+  }, [refreshTrashCount, totalSceneCount]);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -302,7 +329,9 @@ export function ManuscriptNavigator() {
                             onMergeNext={
                               nextScene ? () => void mergeSceneWithNext(sc.id) : undefined
                             }
-                            onDelete={() => void deleteScene(sc.id)}
+                            onDelete={() => {
+                              void deleteScene(sc.id).then(() => refreshTrashCount());
+                            }}
                           />
                         );
                       })}
@@ -314,6 +343,56 @@ export function ManuscriptNavigator() {
           })}
         </DndContext>
       </div>
+
+      <div
+        style={{
+          flexShrink: 0,
+          borderTop: '1px solid var(--border)',
+          background: 'var(--bg-surface)',
+          padding: '6px 10px'
+        }}
+      >
+        <button
+          type="button"
+          className="icon-btn"
+          style={{
+            width: '100%',
+            justifyContent: 'space-between',
+            height: 30,
+            padding: '0 8px',
+            fontSize: 12.5
+          }}
+          title="Gelöschte Szenen anzeigen und wiederherstellen"
+          onClick={() => setTrashOpen(true)}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Trash2 size={13} />
+            Papierkorb
+          </span>
+          <span
+            className="badge"
+            style={{
+              padding: '1px 7px',
+              fontSize: 11,
+              background: trashCount > 0 ? 'var(--accent-soft)' : 'var(--bg-sidebar)',
+              color: trashCount > 0 ? 'var(--accent)' : 'var(--text-muted)'
+            }}
+          >
+            {trashCount}
+          </span>
+        </button>
+      </div>
+
+      {trashOpen && (
+        <TrashModal
+          projectId={project.id}
+          onClose={() => {
+            setTrashOpen(false);
+            void refreshTrashCount();
+          }}
+          onChanged={(count) => setTrashCount(count)}
+        />
+      )}
     </aside>
   );
 }

@@ -34,8 +34,11 @@ import {
 } from '../services/storageService.js';
 import { seedDemoProjectWithStatus } from '../services/demoProjectService.js';
 import { maybeCreateAutoSnapshot } from '../services/snapshotService.js';
+import { trashRouter } from './trash.js';
 
 export const projectsRouter = Router();
+
+projectsRouter.use('/:id/trash', trashRouter);
 
 projectsRouter.get('/', async (_req, res, next) => {
   try {

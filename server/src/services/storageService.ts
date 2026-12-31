@@ -17,6 +17,7 @@ import {
   type TimelineData
 } from '@kladde/shared';
 import { loadSettings, writeFileAtomic } from './settingsService.js';
+import { archiveSceneToTrash } from './trashService.js';
 
 const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]+$/;
 
@@ -392,12 +393,59 @@ export async function deleteScene(projectId: string, sceneId: string): Promise<P
   const dir = await getProjectDir(projectId);
   const meta = await getProject(projectId);
 
+  let foundChapter: ChapterMeta | undefined;
+  let foundScene: SceneMeta | undefined;
+  for (const ch of meta.chapters) {
+    const sc = ch.scenes.find((s) => s.id === sceneId);
+    if (sc) {
+      foundChapter = ch;
+      foundScene = sc;
+      break;
+    }
+  }
+
+  const scenePath = assertInsideDir(dir, path.join(dir, 'scenes', `${sceneId}.json`));
+  const hasSceneFile = await pathExists(scenePath);
+
+  if (foundChapter && foundScene) {
+    let sceneDoc: SceneDocument;
+    if (hasSceneFile) {
+      try {
+        sceneDoc = await readJson<SceneDocument>(scenePath);
+      } catch {
+        sceneDoc = {
+          id: foundScene.id,
+          content: { type: 'doc', content: [{ type: 'paragraph' }] },
+          plainText: '',
+          stickyNotes: [],
+          comments: [],
+          updatedAt: new Date().toISOString()
+        };
+      }
+    } else {
+      sceneDoc = {
+        id: foundScene.id,
+        content: { type: 'doc', content: [{ type: 'paragraph' }] },
+        plainText: '',
+        stickyNotes: [],
+        comments: [],
+        updatedAt: new Date().toISOString()
+      };
+    }
+    await archiveSceneToTrash(
+      projectId,
+      foundChapter.id,
+      foundChapter.title,
+      foundScene,
+      sceneDoc
+    );
+  }
+
   for (const ch of meta.chapters) {
     ch.scenes = ch.scenes.filter((s) => s.id !== sceneId);
   }
 
-  const scenePath = path.join(dir, 'scenes', `${sceneId}.json`);
-  if (await pathExists(scenePath)) {
+  if (hasSceneFile) {
     await fs.rm(scenePath, { force: true });
   }
   return saveProject(meta);
