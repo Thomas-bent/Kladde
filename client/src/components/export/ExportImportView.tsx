@@ -3,6 +3,7 @@ import { Download, FileText, GitCompareArrows, History, Printer, RotateCcw, Save
 import type { ParsedImportBook, SnapshotMeta } from '@kladde/shared';
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
+import { confirmDialog } from '../../store/useDialogStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { ExposeExportCard } from './ExposeExportCard';
 import { DocxImportCard, EpubExportCard } from './EpubAndDocxImportCards';
@@ -411,13 +412,15 @@ export function ExportImportView() {
                       <button
                         className="btn btn-sm"
                         onClick={() => {
-                          if (
-                            window.confirm(
-                              `Stand „${snap.label}“ wiederherstellen? Der aktuelle Stand wird vorher automatisch gesichert.`
-                            )
-                          ) {
-                            void restoreSnapshotById(snap.id);
-                          }
+                          void (async () => {
+                            const confirmed = await confirmDialog(
+                              `Stand „${snap.label}“ wiederherstellen? Der aktuelle Stand wird vorher automatisch gesichert.`,
+                              { title: 'Snapshot wiederherstellen', confirmLabel: 'Wiederherstellen' }
+                            );
+                            if (confirmed) {
+                              void restoreSnapshotById(snap.id);
+                            }
+                          })();
                         }}
                       >
                         <RotateCcw size={12} /> Wiederherstellen
@@ -427,7 +430,14 @@ export function ExportImportView() {
                         style={{ height: 28, minWidth: 28, color: 'var(--danger)' }}
                         title="Snapshot löschen"
                         onClick={() => {
-                          if (window.confirm('Snapshot wirklich löschen?')) void deleteSnapshotById(snap.id);
+                          void (async () => {
+                            const confirmed = await confirmDialog('Snapshot wirklich löschen?', {
+                              title: 'Snapshot löschen',
+                              confirmLabel: 'Löschen',
+                              danger: true
+                            });
+                            if (confirmed) void deleteSnapshotById(snap.id);
+                          })();
                         }}
                       >
                         <Trash2 size={13} />

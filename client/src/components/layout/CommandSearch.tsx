@@ -3,6 +3,7 @@ import { AlertTriangle, FileText, Replace, Search, StickyNote, Users, X } from '
 import type { ProjectMeta, SearchHit } from '@kladde/shared';
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
+import { confirmDialog } from '../../store/useDialogStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { countTextMatches, replaceTextInTipTapDoc } from '../../utils/projectReplace';
 
@@ -110,8 +111,9 @@ export function CommandSearch() {
     if (!project || !replaceQuery || affectedScenes.length === 0 || replacing) return;
 
     const sceneWord = affectedScenes.length === 1 ? 'Szene' : 'Szenen';
-    const confirmed = window.confirm(
-      `Möchtest du alle ${totalMatches} Treffer von „${replaceQuery}“ durch „${replacementText}“ in ${affectedScenes.length} ${sceneWord} ersetzen?\n\nVorher wird automatisch ein Sicherungs-Snapshot („Vor projektweitem Ersetzen“) angelegt.`
+    const confirmed = await confirmDialog(
+      `Möchtest du alle ${totalMatches} Treffer von „${replaceQuery}“ durch „${replacementText}“ in ${affectedScenes.length} ${sceneWord} ersetzen?\n\nVorher wird automatisch ein Sicherungs-Snapshot („Vor projektweitem Ersetzen“) angelegt.`,
+      { title: 'Projektweit ersetzen', confirmLabel: 'Alle ersetzen' }
     );
     if (!confirmed) return;
 

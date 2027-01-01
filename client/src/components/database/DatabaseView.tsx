@@ -9,6 +9,7 @@ import {
   type WorldEntity
 } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
+import { confirmDialog } from '../../store/useDialogStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { ConsistencyPanel } from './ConsistencyPanel';
 import { EntityEditor } from './EntityEditor';
@@ -76,8 +77,13 @@ export function DatabaseView() {
     });
   };
 
-  const deleteEntity = (id: string, name: string) => {
-    if (!window.confirm(`„${name}“ wirklich löschen?`)) return;
+  const deleteEntity = async (id: string, name: string) => {
+    const confirmed = await confirmDialog(`„${name}“ wirklich löschen?`, {
+      title: 'Eintrag löschen',
+      confirmLabel: 'Löschen',
+      danger: true
+    });
+    if (!confirmed) return;
     updateDatabase({
       entities: database.entities.filter((e) => e.id !== id),
       relationships: database.relationships.filter((r) => r.sourceId !== id && r.targetId !== id)
@@ -234,9 +240,10 @@ export function DatabaseView() {
           <main className="db-detail-pane">
             {activeEntity ? (
               <EntityEditor
+                key={activeEntity.id}
                 entity={activeEntity}
                 onUpdate={(patch) => updateEntity(activeEntity.id, patch)}
-                onDelete={() => deleteEntity(activeEntity.id, activeEntity.name)}
+                onDelete={() => void deleteEntity(activeEntity.id, activeEntity.name)}
               />
             ) : (
               <div style={{ textAlign: 'center', padding: 48, color: 'var(--text-muted)' }}>

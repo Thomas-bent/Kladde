@@ -1,7 +1,7 @@
 {
   "name": "kladde",
   "private": true,
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Lokales Schreibprogramm für Roman- und Buchprojekte (offline, ohne KI)",
   "homepage": "https://github.com/Thomas-bent/Kladde",
   "workspaces": [

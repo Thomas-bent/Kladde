@@ -9,6 +9,7 @@ import {
   X
 } from 'lucide-react';
 import type { SnapshotMeta } from '@kladde/shared';
+import { confirmDialog } from '../../store/useDialogStore';
 
 type DiffLineType = 'context' | 'added' | 'removed';
 
@@ -169,11 +170,11 @@ export function SnapshotDiffModal({
     : false;
 
   const handleRestoreClick = async () => {
-    if (
-      !window.confirm(
-        `Stand „${snapshot.label}“ wiederherstellen? Der aktuelle Stand wird vorher automatisch gesichert.`
-      )
-    ) {
+    const confirmed = await confirmDialog(
+      `Stand „${snapshot.label}“ wiederherstellen? Der aktuelle Stand wird vorher automatisch gesichert.`,
+      { title: 'Snapshot wiederherstellen', confirmLabel: 'Wiederherstellen' }
+    );
+    if (!confirmed) {
       return;
     }
     setRestoring(true);

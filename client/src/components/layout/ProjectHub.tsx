@@ -3,6 +3,7 @@ import { BookOpen, Copy, FolderOpen, Plus, Search, Settings, Sparkles, Trash2, X
 import { BOOK_TEMPLATES, type BookTemplate } from '@kladde/shared';
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
+import { confirmDialog } from '../../store/useDialogStore';
 import { useProjectStore } from '../../store/useProjectStore';
 
 const COVER_COLORS = ['#3E5C63', '#7A4E3A', '#4F6348', '#5E4B6B', '#8C4343', '#3D4E6B'];
@@ -137,7 +138,12 @@ export function ProjectHub() {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Projekt „${name}“ wirklich unwiderruflich löschen?`)) return;
+    const confirmed = await confirmDialog(`Projekt „${name}“ wirklich unwiderruflich löschen?`, {
+      title: 'Projekt löschen',
+      confirmLabel: 'Endgültig löschen',
+      danger: true
+    });
+    if (!confirmed) return;
     try {
       await api.deleteProject(id);
       await loadProjects();
