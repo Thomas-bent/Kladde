@@ -7,6 +7,12 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [2.2.2] - 2027-01-01
+
+### Behoben
+
+- **Eingabefelder nach Löschen/Bestätigen in der Desktop-App nicht mehr bearbeitbar**: Alle nativen `window.confirm()`- und `window.prompt()`-Dialoge (21 Stellen u. a. in Datenbank, Navigator, Organizer, Denkbrett, Papierkorb, Snapshots und Kommentaren) wurden durch ein eigenes, Theme-kompatibles React-Dialog-Modal (`DialogModal` / `useDialogStore`) ersetzt. Damit bleibt der Eingabefokus unter Windows/Electron nach Lösch- und Bestätigungsdialogen stabil, und auch Kommentar- sowie Denkbrett-Eingabedialoge funktionieren in der Desktop-App zuverlässig.
+
 ## [2.2.1] - 2027-01-01
 
 ### Hinzugefügt
@@ -125,7 +131,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/Thomas-bent/Kladde/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/Thomas-bent/Kladde/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/Thomas-bent/Kladde/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Thomas-bent/Kladde/compare/v2.0.1...v2.1.0

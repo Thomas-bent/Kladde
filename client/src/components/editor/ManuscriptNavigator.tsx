@@ -23,6 +23,7 @@ import {
   Trash2,
   X
 } from 'lucide-react';
+import { confirmDialog } from '../../store/useDialogStore';
 import { SCENE_STATUS_COLORS, todayIsoDate, type ChapterMeta, type SceneMeta } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
@@ -93,13 +94,13 @@ function SortableSceneItem({
             aria-label="Mit nächster Szene zusammenführen"
             onClick={(e) => {
               e.stopPropagation();
-              if (
-                window.confirm(
-                  `Szene „${scene.title}“ mit der nächsten Szene „${nextSceneTitle}“ zusammenführen?`
-                )
-              ) {
-                onMergeNext();
-              }
+              void (async () => {
+                const confirmed = await confirmDialog(
+                  `Szene „${scene.title}“ mit der nächsten Szene „${nextSceneTitle}“ zusammenführen?`,
+                  { title: 'Szenen zusammenführen', confirmLabel: 'Zusammenführen' }
+                );
+                if (confirmed) onMergeNext();
+              })();
             }}
           >
             <Merge size={11} />
@@ -113,7 +114,14 @@ function SortableSceneItem({
           aria-label="Szene löschen"
           onClick={(e) => {
             e.stopPropagation();
-            if (window.confirm(`Szene „${scene.title}“ wirklich löschen?`)) onDelete();
+            void (async () => {
+              const confirmed = await confirmDialog(`Szene „${scene.title}“ wirklich löschen?`, {
+                title: 'Szene löschen',
+                confirmLabel: 'Löschen',
+                danger: true
+              });
+              if (confirmed) onDelete();
+            })();
           }}
         >
           <Trash2 size={11} />
@@ -426,9 +434,15 @@ export function ManuscriptNavigator() {
                       style={{ height: 20, minWidth: 20, padding: 0, opacity: 0.45 }}
                       title="Kapitel entfernen"
                       onClick={() => {
-                        if (window.confirm(`Kapitel „${chapter.title}“ inkl. Zuordnung entfernen?`)) {
-                          void deleteChapter(chapter.id);
-                        }
+                        void (async () => {
+                          const confirmed = await confirmDialog(
+                            `Kapitel „${chapter.title}“ inkl. Zuordnung entfernen?`,
+                            { title: 'Kapitel entfernen', confirmLabel: 'Entfernen', danger: true }
+                          );
+                          if (confirmed) {
+                            void deleteChapter(chapter.id);
+                          }
+                        })();
                       }}
                     >
                       <Trash2 size={11} />

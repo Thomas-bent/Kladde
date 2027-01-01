@@ -6,6 +6,7 @@ import { StatusBar } from './components/layout/StatusBar';
 import { ProjectHub } from './components/layout/ProjectHub';
 import { CommandSearch } from './components/layout/CommandSearch';
 import { ShortcutsModal } from './components/layout/ShortcutsModal';
+import { DialogModal } from './components/layout/DialogModal';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { WritingWorkspace } from './components/editor/WritingWorkspace';
 import { OrganizerView } from './components/organizer/OrganizerView';
@@ -103,6 +104,7 @@ export function App() {
       <CommandSearch />
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <SettingsModal />
+      <DialogModal />
 
       {toasts.length > 0 && (
         <div className="toast-container">

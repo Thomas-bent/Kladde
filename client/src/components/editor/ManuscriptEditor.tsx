@@ -13,6 +13,7 @@ import {
   type WorldEntity
 } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
+import { promptDialog } from '../../store/useDialogStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { EditorToolbar } from './EditorToolbar';
 import { KlemmbrettPanel } from './KlemmbrettPanel';
@@ -352,11 +353,15 @@ export function ManuscriptEditor({
     }
   };
 
-  const handleAddComment = () => {
+  const handleAddComment = async () => {
     if (!editor || !activeScene) return;
     const { from, to } = editor.state.selection;
     const quote = from < to ? editor.state.doc.textBetween(from, to, ' ') : '';
-    const text = window.prompt(quote ? `Kommentar zu „${quote.slice(0, 60)}“:` : 'Kommentar zur Szene:');
+    const text = await promptDialog(
+      quote ? `Kommentar zu „${quote.slice(0, 60)}“:` : 'Kommentar zur Szene:',
+      '',
+      { title: 'Kommentar hinzufügen', confirmLabel: 'Speichern' }
+    );
     if (!text?.trim()) return;
     const id = createId('cmt');
     if (from < to) {

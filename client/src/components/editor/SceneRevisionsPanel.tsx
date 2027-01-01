@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ProjectMeta, SceneDocument } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
+import { confirmDialog } from '../../store/useDialogStore';
 import { useProjectStore } from '../../store/useProjectStore';
 
 type DiffLineType = 'context' | 'added' | 'removed';
@@ -190,8 +191,9 @@ export function SceneRevisionsPanel() {
 
   const handleRestore = async (rev: SceneRevisionSummary) => {
     if (!baseUrl || !activeSceneId) return;
-    const confirmed = window.confirm(
-      `Version „${rev.label}“ wiederherstellen? Der aktuelle Szenentext wird vorher automatisch als Sicherungsversion gespeichert.`
+    const confirmed = await confirmDialog(
+      `Version „${rev.label}“ wiederherstellen? Der aktuelle Szenentext wird vorher automatisch als Sicherungsversion gespeichert.`,
+      { title: 'Version wiederherstellen', confirmLabel: 'Wiederherstellen' }
     );
     if (!confirmed) return;
 
@@ -236,7 +238,12 @@ export function SceneRevisionsPanel() {
 
   const handleDelete = async (rev: SceneRevisionSummary) => {
     if (!baseUrl) return;
-    if (!window.confirm(`Version „${rev.label}“ wirklich löschen?`)) return;
+    const confirmed = await confirmDialog(`Version „${rev.label}“ wirklich löschen?`, {
+      title: 'Version löschen',
+      confirmLabel: 'Löschen',
+      danger: true
+    });
+    if (!confirmed) return;
 
     setBusyId(rev.id);
     try {

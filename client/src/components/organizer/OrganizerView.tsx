@@ -23,6 +23,7 @@ import {
   Trash2,
   X
 } from 'lucide-react';
+import { confirmDialog } from '../../store/useDialogStore';
 import {
   calculateNormseiten,
   formatNormseiten,
@@ -634,14 +635,21 @@ export function OrganizerView() {
           onUpdateChapter={(chapterId, patch) => updateChapterMeta(chapterId, patch)}
           onAddScene={(chapterId) => void addScene(chapterId)}
           onDeleteScene={(sc) => {
-            if (window.confirm(`Szene „${sc.title}“ wirklich löschen?`)) {
-              setSelectedIds((prev) => {
-                const next = new Set(prev);
-                next.delete(sc.id);
-                return next;
+            void (async () => {
+              const confirmed = await confirmDialog(`Szene „${sc.title}“ wirklich löschen?`, {
+                title: 'Szene löschen',
+                confirmLabel: 'Löschen',
+                danger: true
               });
-              void deleteScene(sc.id);
-            }
+              if (confirmed) {
+                setSelectedIds((prev) => {
+                  const next = new Set(prev);
+                  next.delete(sc.id);
+                  return next;
+                });
+                void deleteScene(sc.id);
+              }
+            })();
           }}
           onReplaceChapters={(nextChapters) => void replaceChapters(nextChapters)}
         />
@@ -750,14 +758,20 @@ export function OrganizerView() {
                             onOpen={() => void openScene(sc.id, true)}
                             onUpdate={(patch) => updateSceneMeta(sc.id, patch)}
                             onDelete={() => {
-                              if (window.confirm(`Szene „${sc.title}“ wirklich löschen?`)) {
-                                setSelectedIds((prev) => {
-                                  const next = new Set(prev);
-                                  next.delete(sc.id);
-                                  return next;
-                                });
-                                void deleteScene(sc.id);
-                              }
+                              void (async () => {
+                                const confirmed = await confirmDialog(
+                                  `Szene „${sc.title}“ wirklich löschen?`,
+                                  { title: 'Szene löschen', confirmLabel: 'Löschen', danger: true }
+                                );
+                                if (confirmed) {
+                                  setSelectedIds((prev) => {
+                                    const next = new Set(prev);
+                                    next.delete(sc.id);
+                                    return next;
+                                  });
+                                  void deleteScene(sc.id);
+                                }
+                              })();
                             }}
                           />
                         ))}

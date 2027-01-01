@@ -10,6 +10,7 @@ import {
 import type { ProjectMeta, SceneDocument, SceneMeta } from '@kladde/shared';
 import { useProjectStore } from '../../store/useProjectStore';
 import { useAppStore } from '../../store/useAppStore';
+import { confirmDialog } from '../../store/useDialogStore';
 
 export interface TrashedSceneItem {
   trashId: string;
@@ -129,11 +130,11 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
   };
 
   const handlePurge = async (item: TrashedSceneItem) => {
-    if (
-      !window.confirm(
-        `Szene „${item.sceneMeta.title}“ endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.`
-      )
-    ) {
+    const confirmed = await confirmDialog(
+      `Szene „${item.sceneMeta.title}“ endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.`,
+      { title: 'Endgültig löschen', confirmLabel: 'Endgültig löschen', danger: true }
+    );
+    if (!confirmed) {
       return;
     }
     setBusyId(item.trashId);
@@ -168,7 +169,12 @@ export function TrashModal({ projectId, onClose, onChanged }: TrashModalProps) {
       items.length === 1
         ? 'Den Eintrag im Papierkorb endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.'
         : `Alle ${items.length} Einträge im Papierkorb endgültig löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.`;
-    if (!window.confirm(confirmMessage)) {
+    const confirmed = await confirmDialog(confirmMessage, {
+      title: 'Papierkorb leeren',
+      confirmLabel: 'Endgültig löschen',
+      danger: true
+    });
+    if (!confirmed) {
       return;
     }
     setEmptying(true);

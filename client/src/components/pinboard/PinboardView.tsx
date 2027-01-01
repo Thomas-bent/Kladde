@@ -19,6 +19,7 @@ import {
   type PinboardGroup
 } from '@kladde/shared';
 import { useAppStore } from '../../store/useAppStore';
+import { confirmDialog, promptDialog } from '../../store/useDialogStore';
 import { createEmptyBoard, useProjectStore } from '../../store/useProjectStore';
 import { generatePinboardSvg } from '../../utils/pinboardSvgExport';
 import { triggerBlobDownload } from '../export/PrintPreview';
@@ -43,8 +44,11 @@ export function PinboardView() {
   const board: Pinboard | undefined = boards.find((b) => b.id === activeBoardId) ?? boards[0];
   const allScenes = project?.chapters.flatMap((c) => c.scenes) ?? [];
 
-  const createNewBoard = () => {
-    const name = window.prompt('Name für das neue Denkbrett:', `Denkbrett ${boards.length + 1}`);
+  const createNewBoard = async () => {
+    const name = await promptDialog('Name für das neue Denkbrett:', `Denkbrett ${boards.length + 1}`, {
+      title: 'Neues Denkbrett',
+      confirmLabel: 'Erstellen'
+    });
     if (!name?.trim()) return;
     const next = createEmptyBoard(name.trim());
     upsertBoard(next, true);
@@ -56,7 +60,7 @@ export function PinboardView() {
     return (
       <div className="module-view" style={{ alignItems: 'center', justifyContent: 'center', gap: 12 }}>
         <p style={{ color: 'var(--text-secondary)' }}>Noch kein Denkbrett vorhanden.</p>
-        <button className="btn btn-primary" onClick={createNewBoard}>
+        <button className="btn btn-primary" onClick={() => void createNewBoard()}>
           <Plus size={15} /> Erstes Denkbrett anlegen
         </button>
       </div>
@@ -67,8 +71,11 @@ export function PinboardView() {
     upsertBoard({ ...board, ...patch });
   };
 
-  const renameBoard = () => {
-    const nextName = window.prompt('Neuer Name für das Denkbrett:', board.name);
+  const renameBoard = async () => {
+    const nextName = await promptDialog('Neuer Name für das Denkbrett:', board.name, {
+      title: 'Denkbrett umbenennen',
+      confirmLabel: 'Umbenennen'
+    });
     const trimmed = nextName?.trim();
     if (!trimmed || trimmed === board.name) return;
     upsertBoard({ ...board, name: trimmed }, true);
@@ -116,7 +123,7 @@ export function PinboardView() {
     updateBoard({ groups: [...board.groups, grp] });
   };
 
-  const handleCardClick = (cardId: string, e: React.MouseEvent) => {
+  const handleCardClick = async (cardId: string, e: React.MouseEvent) => {
     if (!connectMode) return;
     e.stopPropagation();
     if (!connectSourceId) {
@@ -128,12 +135,20 @@ export function PinboardView() {
       setConnectSourceId(null);
       return;
     }
-    const label = window.prompt('Beschriftung der Verbindung (optional):', '') ?? '';
+    const entered = await promptDialog('Beschriftung der Verbindung (optional):', '', {
+      title: 'Verbindung erstellen',
+      confirmLabel: 'Verbinden'
+    });
+    if (entered === null) {
+      setConnectSourceId(null);
+      setConnectMode(false);
+      return;
+    }
     const edge: PinboardEdge = {
       id: createId('edg'),
       fromCardId: connectSourceId,
       toCardId: cardId,
-      label: label.trim(),
+      label: entered.trim(),
       color: '#8C5A3C',
       directed: true
     };
@@ -142,10 +157,11 @@ export function PinboardView() {
     setConnectMode(false);
   };
 
-  const handleEditEdge = (edge: PinboardEdge) => {
-    const nextLabel = window.prompt(
+  const handleEditEdge = async (edge: PinboardEdge) => {
+    const nextLabel = await promptDialog(
       'Verbindung beschriften (leer lassen für unbeschriftet, "LÖSCHEN" eingeben zum Entfernen):',
-      edge.label
+      edge.label,
+      { title: 'Verbindung bearbeiten', confirmLabel: 'Speichern' }
     );
     if (nextLabel === null) return;
     if (nextLabel.trim().toUpperCase() === 'LÖSCHEN') {
@@ -225,7 +241,7 @@ export function PinboardView() {
             className="icon-btn"
             style={{ height: 28, minWidth: 28 }}
             title="Aktuelles Denkbrett umbenennen"
-            onClick={renameBoard}
+            onClick={() => void renameBoard()}
           >
             <Pencil size={13} />
           </button>
@@ -235,9 +251,15 @@ export function PinboardView() {
               style={{ height: 28, minWidth: 28, color: 'var(--danger)' }}
               title="Aktuelles Denkbrett löschen"
               onClick={() => {
-                if (window.confirm(`Denkbrett „${board.name}“ wirklich löschen?`)) {
-                  void removeBoard(board.id);
-                }
+                void (async () => {
+                  const confirmed = await confirmDialog(
+                    `Denkbrett „${board.name}“ wirklich löschen?`,
+                    { title: 'Denkbrett löschen', confirmLabel: 'Löschen', danger: true }
+                  );
+                  if (confirmed) {
+                    void removeBoard(board.id);
+                  }
+                })();
               }}
             >
               <Trash2 size={13} />
