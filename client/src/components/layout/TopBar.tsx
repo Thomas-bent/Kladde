@@ -12,18 +12,15 @@ import {
   LayoutGrid,
   Maximize2,
   Minus,
-  Moon,
   Save,
   Search,
   Settings,
   Sparkles,
   Square,
-  Sun,
   Table2,
   Users,
   X
 } from 'lucide-react';
-import type { ThemeMode } from '@kladde/shared';
 import { useAppStore, type ActiveView } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
 import { resolveTopBarLayout } from '../../utils/topbarLayout';
@@ -37,18 +34,6 @@ const NAV_ITEMS: { id: ActiveView; label: string; icon: typeof Feather }[] = [
   { id: 'stats', label: 'Statistik', icon: BarChart3 },
   { id: 'export', label: 'Export & Backups', icon: Download }
 ];
-
-const NEXT_THEME: Record<ThemeMode, ThemeMode> = {
-  light: 'sepia',
-  sepia: 'dark',
-  dark: 'light'
-};
-
-const THEME_LABELS: Record<ThemeMode, string> = {
-  light: 'Hell (Papier)',
-  sepia: 'Sepia',
-  dark: 'Dunkelmodus'
-};
 
 interface KladdeDesktopApi {
   isDesktop?: boolean;
@@ -111,7 +96,7 @@ export function TopBar() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const { useCompactNav, hideThemeLabel } = resolveTopBarLayout({
+  const { useCompactNav } = resolveTopBarLayout({
     containerWidth,
     isDesktop,
     measuredOverflowWidth
@@ -125,7 +110,7 @@ export function TopBar() {
       const overflowWidth = Math.ceil(el.clientWidth);
       setMeasuredOverflowWidth((prev) => Math.max(prev, overflowWidth));
     }
-  }, [project, useCompactNav, containerWidth, hideThemeLabel, activeView, settings.theme]);
+  }, [project, useCompactNav, containerWidth, activeView]);
 
   useEffect(() => {
     if (!useCompactNav || !project) {
@@ -198,10 +183,6 @@ export function TopBar() {
       unsubscribe?.();
     };
   }, [isDesktop, desktopApi]);
-
-  const cycleTheme = () => {
-    void updateSettings({ theme: NEXT_THEME[settings.theme] });
-  };
 
   const toggleStyle = () => {
     void updateSettings({
@@ -331,19 +312,7 @@ export function TopBar() {
         )}
         <button
           className="icon-btn"
-          title={`Design wechseln (aktuell: ${THEME_LABELS[settings.theme]})`}
-          onClick={cycleTheme}
-        >
-          {settings.theme === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
-          {!hideThemeLabel && (
-            <span className="topbar-theme-label" style={{ fontSize: 11.5 }}>
-              {THEME_LABELS[settings.theme]}
-            </span>
-          )}
-        </button>
-        <button
-          className="icon-btn"
-          title="Programmeinstellungen"
+          title="Programmeinstellungen (Strg+,)"
           onClick={() => setSettingsOpen(true)}
         >
           <Settings size={15} />

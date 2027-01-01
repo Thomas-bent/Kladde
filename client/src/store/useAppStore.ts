@@ -1,6 +1,17 @@
 import { create } from 'zustand';
-import { DEFAULT_APP_SETTINGS, type AppSettings, type EntityType, type ProjectSummary } from '@kladde/shared';
+import { DEFAULT_APP_SETTINGS, type AppSettings, type EntityType, type ProjectSummary, type ThemeMode } from '@kladde/shared';
 import { api } from '../api/client';
+
+function applyTheme(theme: ThemeMode): void {
+  document.documentElement.setAttribute('data-theme', theme);
+  void (
+    window as unknown as {
+      kladdeDesktop?: { setThemeBackground?: (t: ThemeMode) => Promise<void> };
+    }
+  ).kladdeDesktop?.setThemeBackground?.(theme)?.catch(() => {
+    // Ignore if desktop window IPC is unavailable
+  });
+}
 
 export type ActiveView = 'hub' | 'editor' | 'organizer' | 'timeline' | 'pinboard' | 'database' | 'stats' | 'export';
 
@@ -51,7 +62,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   loadInitial: async () => {
     try {
       const [settings, projects] = await Promise.all([api.getSettings(), api.listProjects()]);
-      document.documentElement.setAttribute('data-theme', settings.theme);
+      applyTheme(settings.theme);
       set({ settings, settingsLoaded: true, projects, projectsLoaded: true });
     } catch (err) {
       get().pushToast(
@@ -90,11 +101,11 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
         ? { ...current.languageTool, ...partial.languageTool }
         : current.languageTool
     };
-    document.documentElement.setAttribute('data-theme', optimistic.theme);
+    applyTheme(optimistic.theme);
     set({ settings: optimistic });
     try {
       const saved = await api.saveSettings(optimistic);
-      document.documentElement.setAttribute('data-theme', saved.theme);
+      applyTheme(saved.theme);
       set({ settings: saved });
     } catch (err) {
       get().pushToast(`Einstellungen konnten nicht gespeichert werden: ${err instanceof Error ? err.message : ''}`, 'error');
