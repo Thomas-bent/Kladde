@@ -7,6 +7,12 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [2.2.1] - 2027-01-01
+
+### Hinzugefügt
+
+- **Linux Desktop-Pakete (`.AppImage` & `.deb`)**: `desktop/electron-builder.yml`, `desktop/scripts/stage-app.mjs`, `npm run dist:linux` und der GitHub-Release-Workflow erzeugen nun automatisch native Linux-Pakete (`Kladde-*-x64.AppImage` & `Kladde-*-x64.deb`) zusätzlich zu den Windows-Installern.
+
 ## [2.2.0] - 2027-01-01
 
 ### Hinzugefügt
@@ -119,7 +125,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/Thomas-bent/Kladde/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/Thomas-bent/Kladde/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Thomas-bent/Kladde/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/Thomas-bent/Kladde/compare/v2.0.0...v2.0.1
