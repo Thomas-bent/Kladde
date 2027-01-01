@@ -7,6 +7,18 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Kapitel-Wortziele & Projekt-Notizbuch**: Optionale Wortziele pro Kapitel mit Mini-Fortschrittsbalken im Navigator sowie ein globales Projekt-Notizbuch (`Strg+Shift+N`) mit Zeitstempel und Zwischenablage-Export.
+- **Offline-Typografie- & Tippfehlerprüfung**: 100 % lokale Prüfung auf doppelte Wörter, doppelte Leerzeichen, Leerzeichen vor/nach Satzzeichen, alte Rechtschreibung (`daß` → `dass`), ungeschlossene Anführungszeichen/Klammern und gemischte Anführungszeichen inkl. Ein-Klick- und Sammel-Korrektur in der Stilanalyse.
+- **Desktop-Feinschliff**: Persistente Fenstergröße/-position mit Multi-Monitor-Schutz (`windowState.ts`), Theme-synchronisierte Start-Hintergrundfarbe ohne helles Aufblitzen, polierter Schreibfokus-Button im rahmenlosen Fenster und „Über Kladde“-Infozeile in den Einstellungen.
+
+### Behoben
+
+- **CI-Teststabilität bei Auto-Snapshots**: Laufende Hintergrund-Auto-Snapshots werden nun nachverfolgt und beim Bereinigen abgewartet, wodurch die sporadische `ENOTEMPTY`-Race-Condition in den Server-Tests behoben wurde.
+
 ## [2.0.1] - 2026-12-31
 
 ### Geändert
@@ -95,7 +107,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Thomas-bent/Kladde/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/Thomas-bent/Kladde/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/Thomas-bent/Kladde/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/Thomas-bent/Kladde/compare/v1.5.0...v1.6.0
