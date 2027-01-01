@@ -1,8 +1,9 @@
 {
   "name": "kladde",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Lokales Schreibprogramm für Roman- und Buchprojekte (offline, ohne KI)",
+  "homepage": "https://github.com/Thomas-bent/Kladde",
   "workspaces": [
     "packages/*",
     "server",
@@ -16,6 +17,7 @@
     "dev:desktop": "npm run build && npm run build:desktop && electron desktop/dist/main.js",
     "build": "npm run build -w @kladde/shared && npm run build -w @kladde/server && npm run build -w @kladde/client",
     "dist:win": "npm run build && npm run build:desktop && node desktop/scripts/stage-app.mjs && electron-builder --config desktop/electron-builder.yml --win",
+    "dist:linux": "npm run build && npm run build:desktop && node desktop/scripts/stage-app.mjs && electron-builder --config desktop/electron-builder.yml --linux",
     "typecheck": "npm run typecheck -w @kladde/shared && npm run typecheck -w @kladde/server && npm run typecheck -w @kladde/client",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -153,7 +153,8 @@ function main() {
     productName: 'Kladde',
     version: rootPkg.version,
     description: rootPkg.description,
-    author: rootPkg.author ?? 'Kladde Contributors',
+    author: rootPkg.author ?? 'Kladde Contributors <noreply@users.noreply.github.com>',
+    homepage: rootPkg.homepage ?? 'https://github.com/Thomas-bent/Kladde',
     type: 'module',
     main: 'desktop/dist/main.js',
     dependencies: {

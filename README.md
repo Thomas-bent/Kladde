@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Thomas-bent/Kladde/releases/latest"><strong>Download (Windows)</strong></a> ·
+  <a href="https://github.com/Thomas-bent/Kladde/releases/latest"><strong>Download (Windows &amp; Linux)</strong></a> ·
   <a href="#einblicke">Einblicke</a> ·
   <a href="#funktionen">Funktionen</a> ·
   <a href="#installation--start">Installation &amp; Start</a> ·
@@ -106,12 +106,16 @@ Verfolge Projekt- und Tagesziele, Normseiten, geschätzte Lesezeit, Schreibserie
 
 ## Installation & Start
 
-### Windows Desktop-App (empfohlen)
+### Desktop-App (Windows & Linux, empfohlen)
 
 Lade die aktuelle Version direkt aus den [GitHub Releases](https://github.com/Thomas-bent/Kladde/releases/latest) herunter:
 
-- **`Kladde-Setup-*.exe`** — Klassischer Windows-Installer (NSIS)
-- **`Kladde-Portable-*.exe`** — Portable Version ohne Installation
+- **Windows:**
+  - **`Kladde-Setup-*.exe`** — Klassischer Windows-Installer (NSIS)
+  - **`Kladde-Portable-*.exe`** — Portable Version ohne Installation
+- **Linux (x64):**
+  - **`Kladde-*-x64.AppImage`** — Direkt ausführbar nach `chmod +x Kladde-*.AppImage` (keine Installation nötig)
+  - **`Kladde-*-x64.deb`** — Debian-/Ubuntu-Paket (`sudo apt install ./Kladde-*.deb`, z. B. für Ubuntu, Debian, Linux Mint, Pop!_OS)
 
 Die Desktop-App läuft rahmenlos mit integriertem lokalem Backend, nativem Ordner-Auswahldialog und eigener Titelleiste. Beim ersten Start legt Kladde automatisch das deutsche Beispielprojekt *„Schatten über dem Nebelhafen“* an; der Speicherordner lässt sich in den Einstellungen ändern.
 
@@ -130,6 +134,7 @@ Weitere Desktop-Kommandos:
 
 - `npm run dev:desktop` — Baut alle Workspaces und startet Kladde als Electron-Desktop-App
 - `npm run dist:win` — Erzeugt Windows-Installer und portable `.exe` in `desktop/release/`
+- `npm run dist:linux` — Erzeugt Linux-`.AppImage` und `.deb` in `desktop/release/` (unter Linux)
 
 ## Projektstruktur & Entwicklung
 

@@ -44,3 +44,26 @@ nsis:
 
 portable:
   artifactName: "Kladde-Portable-${version}.${ext}"
+
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+  icon: desktop/assets/icon.png
+  category: Office
+  executableName: kladde
+  maintainer: "Kladde Contributors <noreply@users.noreply.github.com>"
+  synopsis: "Lokales Schreibprogramm für Roman- und Buchprojekte"
+  description: "Lokales Schreibprogramm für längere Texte, Romane und Buchprojekte — 100 % offline und ohne KI."
+  artifactName: "Kladde-${version}-${arch}.${ext}"
+
+appImage:
+  artifactName: "Kladde-${version}-${arch}.${ext}"
+
+deb:
+  artifactName: "Kladde-${version}-${arch}.${ext}"
+  packageName: kladde
