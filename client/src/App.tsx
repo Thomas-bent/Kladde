@@ -24,7 +24,16 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export function App() {
-  const { activeView, focusMode, loadInitial, setSearchOpen, setFocusMode, toasts } = useAppStore();
+  const {
+    activeView,
+    focusMode,
+    settingsOpen,
+    loadInitial,
+    setSearchOpen,
+    setSettingsOpen,
+    setFocusMode,
+    toasts
+  } = useAppStore();
   const { project, flushAllSaves } = useProjectStore();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
@@ -39,6 +48,9 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && project) {
         e.preventDefault();
         setSearchOpen(true);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === ',' && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        setSettingsOpen(!useAppStore.getState().settingsOpen);
       } else if (e.key === '?' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (isEditableTarget(e.target) || isEditableTarget(document.activeElement)) {
           return;
@@ -49,7 +61,10 @@ export function App() {
         e.preventDefault();
         setFocusMode(!useAppStore.getState().focusMode);
       } else if (e.key === 'Escape') {
-        if (shortcutsOpen) {
+        if (useAppStore.getState().settingsOpen) {
+          e.preventDefault();
+          setSettingsOpen(false);
+        } else if (shortcutsOpen) {
           e.preventDefault();
           setShortcutsOpen(false);
         } else if (useAppStore.getState().focusMode) {
@@ -66,7 +81,7 @@ export function App() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
-  }, [project, activeView, shortcutsOpen, setSearchOpen, setFocusMode, flushAllSaves]);
+  }, [project, activeView, settingsOpen, shortcutsOpen, setSearchOpen, setSettingsOpen, setFocusMode, flushAllSaves]);
 
   return (
     <div className={`app-shell ${focusMode ? 'focus-mode' : ''}`}>

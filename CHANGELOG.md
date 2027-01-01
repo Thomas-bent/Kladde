@@ -7,6 +7,18 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [2.2.0] - 2027-01-01
+
+### Hinzugefügt
+
+- **Neues Einstellungsmenü im Antigravity-Stil**: Zweispaltiges Layout mit gruppierter Seitenleiste (*Voreinstellungen*, *Schreibwerkzeuge*, *System & Daten*), Live-Suche über alle Optionen, Auswahlkarten für Editor-Layout & Farbschema (Hell, Sepia, Dunkelmodus inkl. Farbvorschau), Segmented-Controls, Pill-Switches, Live-Schriftvorschau, integrierter Tastenkürzel-Übersicht, Standardwerte-Reset (ohne den Projektordner zu ändern) sowie Öffnen per `Strg+,` und Schließen per `Esc`.
+- **Responsive Modul-Navigation**: Schmale Fenster schalten die Modul-Tabs (*Schreiben*, *Organizer*, *Zeitstrahl*, *Denkbrett*, *Datenbank*, *Statistik*, *Export & Backups*) automatisch auf ein Dropdown-Menü um, sodass *Minimieren*, *Maximieren* und *Schließen* in der Desktop-App jederzeit sichtbar bleiben.
+
+### Geändert
+
+- **Theme-Umschalter verschoben**: Die Auswahl zwischen *Hell*, *Sepia* und *Dunkelmodus* liegt nun übersichtlich unter *Einstellungen → Darstellung* statt in der Haupt-Menüleiste; die Electron-Hintergrundfarbe wird dabei zentral synchronisiert.
+- **Tastenkürzel-Übersicht & Projektordner-Sync**: `SHORTCUT_GROUPS` wurde zentralisiert und um `Strg+,` sowie `Strg+Shift+N` ergänzt; der Projektordner-Entwurf in den Einstellungen aktualisiert sich nun beim erneuten Öffnen zuverlässig.
+
 ## [2.1.0] - 2027-01-01
 
 ### Hinzugefügt
@@ -107,7 +119,8 @@ und dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 - Auswahl springt beim Tippen im Manuskript-Editor nicht mehr auf eine alte Stilanalyse-Fundstelle zurück.
 
-[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Thomas-bent/Kladde/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Thomas-bent/Kladde/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Thomas-bent/Kladde/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/Thomas-bent/Kladde/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/Thomas-bent/Kladde/compare/v1.6.0...v2.0.0

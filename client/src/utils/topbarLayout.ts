@@ -1,7 +1,5 @@
-export const TOPBAR_COMPACT_NAV_WIDTH_DESKTOP = 1500;
-export const TOPBAR_COMPACT_NAV_WIDTH_WEB = 1360;
-export const TOPBAR_HIDE_THEME_LABEL_WIDTH_DESKTOP = 980;
-export const TOPBAR_HIDE_THEME_LABEL_WIDTH_WEB = 840;
+export const TOPBAR_COMPACT_NAV_WIDTH_DESKTOP = 1380;
+export const TOPBAR_COMPACT_NAV_WIDTH_WEB = 1240;
 export const TOPBAR_OVERFLOW_HYSTERESIS_PX = 24;
 
 export interface TopBarLayoutInput {
@@ -12,7 +10,6 @@ export interface TopBarLayoutInput {
 
 export interface TopBarLayoutState {
   useCompactNav: boolean;
-  hideThemeLabel: boolean;
 }
 
 export function resolveTopBarLayout({
@@ -21,7 +18,7 @@ export function resolveTopBarLayout({
   measuredOverflowWidth = 0
 }: TopBarLayoutInput): TopBarLayoutState {
   if (!Number.isFinite(containerWidth) || containerWidth <= 0) {
-    return { useCompactNav: false, hideThemeLabel: false };
+    return { useCompactNav: false };
   }
 
   const baseCompactThreshold = isDesktop
@@ -31,12 +28,7 @@ export function resolveTopBarLayout({
     measuredOverflowWidth > 0 ? measuredOverflowWidth + TOPBAR_OVERFLOW_HYSTERESIS_PX : 0;
   const effectiveCompactThreshold = Math.max(baseCompactThreshold, dynamicThreshold);
 
-  const hideThemeLabelThreshold = isDesktop
-    ? TOPBAR_HIDE_THEME_LABEL_WIDTH_DESKTOP
-    : TOPBAR_HIDE_THEME_LABEL_WIDTH_WEB;
-
   return {
-    useCompactNav: containerWidth < effectiveCompactThreshold,
-    hideThemeLabel: containerWidth < hideThemeLabelThreshold
+    useCompactNav: containerWidth < effectiveCompactThreshold
   };
 }

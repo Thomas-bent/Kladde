@@ -5,63 +5,44 @@ import {
 } from '../topbarLayout';
 
 describe('resolveTopBarLayout', () => {
-  it('keeps full module tabs and theme label on wide desktop windows', () => {
+  it('keeps full module tabs on wide desktop windows', () => {
     expect(resolveTopBarLayout({ containerWidth: 1920, isDesktop: true })).toEqual({
-      useCompactNav: false,
-      hideThemeLabel: false
+      useCompactNav: false
     });
-    expect(resolveTopBarLayout({ containerWidth: 1536, isDesktop: true })).toEqual({
-      useCompactNav: false,
-      hideThemeLabel: false
+    expect(resolveTopBarLayout({ containerWidth: 1440, isDesktop: true })).toEqual({
+      useCompactNav: false
     });
   });
 
-  it('switches to dropdown menu on narrow desktop windows while preserving theme label until very narrow', () => {
-    expect(resolveTopBarLayout({ containerWidth: 1440, isDesktop: true })).toEqual({
-      useCompactNav: true,
-      hideThemeLabel: false
+  it('switches to dropdown menu on narrow desktop windows', () => {
+    expect(resolveTopBarLayout({ containerWidth: 1360, isDesktop: true })).toEqual({
+      useCompactNav: true
     });
     expect(resolveTopBarLayout({ containerWidth: 1200, isDesktop: true })).toEqual({
-      useCompactNav: true,
-      hideThemeLabel: false
+      useCompactNav: true
     });
     expect(resolveTopBarLayout({ containerWidth: 1024, isDesktop: true })).toEqual({
-      useCompactNav: true,
-      hideThemeLabel: false
-    });
-  });
-
-  it('hides the theme label on very narrow desktop windows', () => {
-    expect(resolveTopBarLayout({ containerWidth: 940, isDesktop: true })).toEqual({
-      useCompactNav: true,
-      hideThemeLabel: true
-    });
-    expect(resolveTopBarLayout({ containerWidth: 800, isDesktop: true })).toEqual({
-      useCompactNav: true,
-      hideThemeLabel: true
+      useCompactNav: true
     });
   });
 
   it('uses web-specific thresholds when not running in desktop mode', () => {
-    expect(resolveTopBarLayout({ containerWidth: 1400, isDesktop: false })).toEqual({
-      useCompactNav: false,
-      hideThemeLabel: false
-    });
     expect(resolveTopBarLayout({ containerWidth: 1300, isDesktop: false })).toEqual({
-      useCompactNav: true,
-      hideThemeLabel: false
+      useCompactNav: false
+    });
+    expect(resolveTopBarLayout({ containerWidth: 1200, isDesktop: false })).toEqual({
+      useCompactNav: true
     });
     expect(resolveTopBarLayout({ containerWidth: 800, isDesktop: false })).toEqual({
-      useCompactNav: true,
-      hideThemeLabel: true
+      useCompactNav: true
     });
   });
 
   it('applies hysteresis to dynamically measured overflow widths to avoid oscillation', () => {
-    const measuredOverflowWidth = 1540;
+    const measuredOverflowWidth = 1420;
     expect(
       resolveTopBarLayout({
-        containerWidth: 1550,
+        containerWidth: 1430,
         isDesktop: true,
         measuredOverflowWidth
       }).useCompactNav
@@ -75,7 +56,7 @@ describe('resolveTopBarLayout', () => {
     ).toBe(true);
     expect(
       resolveTopBarLayout({
-        containerWidth: 1570,
+        containerWidth: 1450,
         isDesktop: true,
         measuredOverflowWidth
       }).useCompactNav
@@ -84,12 +65,10 @@ describe('resolveTopBarLayout', () => {
 
   it('guards non-positive container widths', () => {
     expect(resolveTopBarLayout({ containerWidth: 0, isDesktop: true })).toEqual({
-      useCompactNav: false,
-      hideThemeLabel: false
+      useCompactNav: false
     });
     expect(resolveTopBarLayout({ containerWidth: -10, isDesktop: false })).toEqual({
-      useCompactNav: false,
-      hideThemeLabel: false
+      useCompactNav: false
     });
   });
 });
