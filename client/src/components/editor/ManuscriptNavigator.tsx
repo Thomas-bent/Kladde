@@ -10,17 +10,23 @@ import {
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   Copy,
   FolderPlus,
   GripVertical,
   Merge,
+  NotebookPen,
   Plus,
-  Trash2
+  Target,
+  Trash2,
+  X
 } from 'lucide-react';
 import { SCENE_STATUS_COLORS, todayIsoDate, type ChapterMeta, type SceneMeta } from '@kladde/shared';
+import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
+import { ScratchpadDrawer } from './ScratchpadDrawer';
 import { TrashModal } from './TrashModal';
 
 function SortableSceneItem({
@@ -129,10 +135,15 @@ export function ManuscriptNavigator() {
     deleteScene,
     deleteChapter,
     replaceChapters,
-    updateChapterMeta
+    updateChapterMeta,
+    updateProjectMeta
   } = useProjectStore();
+  const pushToast = useAppStore((s) => s.pushToast);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
+  const [editingGoalChapterId, setEditingGoalChapterId] = useState<string | null>(null);
+  const [goalDraft, setGoalDraft] = useState('');
+  const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   const [trashCount, setTrashCount] = useState(0);
 
@@ -160,14 +171,53 @@ export function ManuscriptNavigator() {
     void refreshTrashCount();
   }, [refreshTrashCount, totalSceneCount]);
 
+  useEffect(() => {
+    if (!projectId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setScratchpadOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [projectId]);
+
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   if (!project) return null;
 
+  const hasScratchpad = Boolean(project.scratchpad?.trim());
   const totalWords = project.chapters.flatMap((c) => c.scenes).reduce((acc, s) => acc + s.wordCount, 0);
   const todayWords = project.writingLog[todayIsoDate()] ?? 0;
   const totalPct = project.wordGoal > 0 ? Math.min(100, Math.round((totalWords / project.wordGoal) * 100)) : 0;
   const dailyPct = project.dailyWordGoal > 0 ? Math.min(100, Math.round((todayWords / project.dailyWordGoal) * 100)) : 0;
+
+  const saveChapterGoal = (chapterId: string, raw: string) => {
+    const trimmed = raw.trim();
+    let nextGoal: number | undefined;
+    if (trimmed !== '') {
+      const parsed = Number.parseInt(trimmed, 10);
+      if (!/^\d+$/.test(trimmed) || !Number.isFinite(parsed) || parsed < 0 || parsed > 500000) {
+        pushToast('Bitte ein Wortziel zwischen 0 und 500.000 eingeben.', 'error');
+        return;
+      }
+      nextGoal = parsed > 0 ? parsed : undefined;
+    }
+    const latest = useProjectStore.getState().project;
+    if (!latest) return;
+    const nextChapters = latest.chapters.map((ch) => {
+      if (ch.id !== chapterId) return ch;
+      if (nextGoal === undefined) {
+        const { wordGoal: _removed, ...rest } = ch;
+        return rest;
+      }
+      return { ...ch, wordGoal: nextGoal };
+    });
+    updateProjectMeta({ chapters: nextChapters });
+    setEditingGoalChapterId(null);
+    setGoalDraft('');
+  };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -209,10 +259,51 @@ export function ManuscriptNavigator() {
 
   return (
     <aside className="navigator-pane">
-      <div className="pane-header">
-        <span>Manuskript</span>
-        <div style={{ display: 'flex', gap: 2 }}>
+      <div className="pane-header" style={{ padding: '8px 10px', gap: 6 }}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          Manuskript
+        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           <button
+            type="button"
+            className="icon-btn"
+            style={{
+              height: 24,
+              minWidth: 24,
+              padding: '0 6px',
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: 0,
+              textTransform: 'none',
+              gap: 4,
+              position: 'relative',
+              borderColor: scratchpadOpen ? 'var(--accent)' : 'var(--border-subtle)',
+              background: scratchpadOpen ? 'var(--accent-soft)' : 'var(--bg-surface)',
+              color: scratchpadOpen ? 'var(--accent)' : 'var(--text-secondary)'
+            }}
+            title="Projekt-Notizbuch öffnen (Strg+Umschalt+N)"
+            aria-label="Projekt-Notizbuch öffnen"
+            onClick={() => setScratchpadOpen(true)}
+          >
+            <NotebookPen size={12} />
+            <span>Notizbuch</span>
+            {hasScratchpad && (
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  top: 2,
+                  right: 2,
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  background: 'var(--accent)'
+                }}
+              />
+            )}
+          </button>
+          <button
+            type="button"
             className="icon-btn"
             style={{ height: 24, minWidth: 24, padding: 0 }}
             title="Neues Kapitel anlegen"
@@ -253,6 +344,10 @@ export function ManuscriptNavigator() {
           {project.chapters.map((chapter) => {
             const isCollapsed = collapsed[chapter.id];
             const chWords = chapter.scenes.reduce((a, s) => a + s.wordCount, 0);
+            const chGoal = chapter.wordGoal && chapter.wordGoal > 0 ? chapter.wordGoal : 0;
+            const chPct = chGoal > 0 ? Math.min(100, Math.round((chWords / chGoal) * 100)) : 0;
+            const chGoalReached = chGoal > 0 && chWords >= chGoal;
+            const isEditingGoal = editingGoalChapterId === chapter.id;
             return (
               <div key={chapter.id} className="nav-chapter">
                 <div className="nav-chapter-row">
@@ -284,6 +379,36 @@ export function ManuscriptNavigator() {
                   )}
                   <span className="nav-word-count">{chWords}</span>
                   <button
+                    type="button"
+                    className="icon-btn"
+                    style={{
+                      height: 20,
+                      minWidth: 20,
+                      padding: 0,
+                      opacity: chGoal > 0 || isEditingGoal ? 0.95 : 0.45,
+                      color: chGoalReached
+                        ? 'var(--success)'
+                        : chGoal > 0 || isEditingGoal
+                          ? 'var(--accent)'
+                          : undefined
+                    }}
+                    title="Kapitel-Wortziel festlegen"
+                    aria-label="Kapitel-Wortziel festlegen"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (isEditingGoal) {
+                        setEditingGoalChapterId(null);
+                        setGoalDraft('');
+                      } else {
+                        setEditingGoalChapterId(chapter.id);
+                        setGoalDraft(chGoal > 0 ? String(chGoal) : '');
+                      }
+                    }}
+                  >
+                    <Target size={12} />
+                  </button>
+                  <button
+                    type="button"
                     className="icon-btn"
                     style={{ height: 20, minWidth: 20, padding: 0 }}
                     title="Neue Szene hinzufügen"
@@ -296,6 +421,7 @@ export function ManuscriptNavigator() {
                   </button>
                   {project.chapters.length > 1 && (
                     <button
+                      type="button"
                       className="icon-btn"
                       style={{ height: 20, minWidth: 20, padding: 0, opacity: 0.45 }}
                       title="Kapitel entfernen"
@@ -309,6 +435,118 @@ export function ManuscriptNavigator() {
                     </button>
                   )}
                 </div>
+
+                {isEditingGoal && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '4px 6px 4px 24px'
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <input
+                      autoFocus
+                      type="number"
+                      min={0}
+                      max={500000}
+                      step={100}
+                      className="input"
+                      style={{ padding: '2px 6px', fontSize: 11.5, height: 24 }}
+                      placeholder="Wortziel (0 = aus)"
+                      aria-label={`Wortziel für ${chapter.title}`}
+                      value={goalDraft}
+                      onChange={(e) => setGoalDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          saveChapterGoal(chapter.id, goalDraft);
+                        } else if (e.key === 'Escape') {
+                          e.preventDefault();
+                          setEditingGoalChapterId(null);
+                          setGoalDraft('');
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ height: 22, minWidth: 22, padding: 0, color: 'var(--success)' }}
+                      title="Wortziel speichern"
+                      aria-label="Wortziel speichern"
+                      onClick={() => saveChapterGoal(chapter.id, goalDraft)}
+                    >
+                      <Check size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      style={{ height: 22, minWidth: 22, padding: 0, color: 'var(--text-muted)' }}
+                      title={chGoal > 0 ? 'Kapitel-Wortziel entfernen' : 'Abbrechen'}
+                      aria-label={chGoal > 0 ? 'Kapitel-Wortziel entfernen' : 'Abbrechen'}
+                      onClick={() => {
+                        if (chGoal > 0 && goalDraft.trim() !== '') {
+                          saveChapterGoal(chapter.id, '');
+                        } else {
+                          setEditingGoalChapterId(null);
+                          setGoalDraft('');
+                        }
+                      }}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                )}
+
+                {chGoal > 0 && !isEditingGoal && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '1px 8px 4px 26px',
+                      cursor: 'pointer'
+                    }}
+                    title={`Kapitelziel: ${chWords.toLocaleString('de-DE')} / ${chGoal.toLocaleString('de-DE')} Wörter (${chPct} %)${chGoalReached ? ' – Ziel erreicht!' : ''}`}
+                    onClick={() => {
+                      setEditingGoalChapterId(chapter.id);
+                      setGoalDraft(String(chGoal));
+                    }}
+                  >
+                    <div
+                      style={{
+                        flex: 1,
+                        height: 3,
+                        borderRadius: 999,
+                        background: 'var(--bg-active)',
+                        overflow: 'hidden'
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${chPct}%`,
+                          height: '100%',
+                          borderRadius: 999,
+                          background: chGoalReached ? 'var(--success)' : 'var(--accent)',
+                          transition: 'width 0.25s ease, background 0.2s ease'
+                        }}
+                      />
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        lineHeight: 1,
+                        fontVariantNumeric: 'tabular-nums',
+                        whiteSpace: 'nowrap',
+                        color: chGoalReached ? 'var(--success)' : 'var(--text-muted)',
+                        fontWeight: chGoalReached ? 600 : 500
+                      }}
+                    >
+                      {chWords.toLocaleString('de-DE')} / {chGoal.toLocaleString('de-DE')}
+                    </span>
+                  </div>
+                )}
 
                 {!isCollapsed && (
                   <SortableContext
@@ -382,6 +620,10 @@ export function ManuscriptNavigator() {
           </span>
         </button>
       </div>
+
+      {scratchpadOpen && (
+        <ScratchpadDrawer onClose={() => setScratchpadOpen(false)} />
+      )}
 
       {trashOpen && (
         <TrashModal

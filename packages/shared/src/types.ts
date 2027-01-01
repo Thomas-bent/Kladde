@@ -34,6 +34,7 @@ export interface ChapterMeta {
   title: string;
   summary: string;
   scenes: SceneMeta[];
+  wordGoal?: number;
 }
 
 export interface ProjectMeta {
@@ -49,6 +50,7 @@ export interface ProjectMeta {
   writingLog: Record<string, number>;
   chapters: ChapterMeta[];
   plotlines: Plotline[];
+  scratchpad?: string;
   createdAt: string;
   updatedAt: string;
 }
