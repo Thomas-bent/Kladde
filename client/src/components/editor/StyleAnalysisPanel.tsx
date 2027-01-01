@@ -10,6 +10,7 @@ import {
 import { api } from '../../api/client';
 import { useAppStore } from '../../store/useAppStore';
 import { useProjectStore } from '../../store/useProjectStore';
+import { OrthographyCard } from './OrthographyCard';
 
 const CAT_COLORS: Record<StyleCategory, string> = {
   filler: '#c78b18',
@@ -446,6 +447,11 @@ export function StyleAnalysisPanel({ analysis, onJumpToRange, onApplyReplacement
           )}
         </div>
       </div>
+
+      <OrthographyCard
+        onJumpToRange={onJumpToRange}
+        onApplyReplacement={onApplyReplacement}
+      />
 
       <div className="readability-card">
         <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)' }}>
