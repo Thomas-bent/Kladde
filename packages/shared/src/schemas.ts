@@ -75,7 +75,8 @@ export const chapterMetaSchema = z.object({
   id: safeIdSchema,
   title: z.string().min(1).max(200),
   summary: z.string().max(4000).default(''),
-  scenes: z.array(sceneMetaSchema)
+  scenes: z.array(sceneMetaSchema),
+  wordGoal: z.number().int().min(0).max(500000).optional()
 });
 
 export const projectMetaSchema = z.object({
@@ -91,6 +92,7 @@ export const projectMetaSchema = z.object({
   writingLog: z.record(z.string(), z.number()).default({}),
   chapters: z.array(chapterMetaSchema),
   plotlines: z.array(plotlineSchema),
+  scratchpad: z.string().max(200000).optional(),
   createdAt: z.string(),
   updatedAt: z.string()
 });
