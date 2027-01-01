@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('kladdeDesktop', {
   toggleMaximizeWindow: (): Promise<boolean> => ipcRenderer.invoke('kladde:window-toggle-maximize'),
   closeWindow: (): Promise<void> => ipcRenderer.invoke('kladde:window-close'),
   isWindowMaximized: (): Promise<boolean> => ipcRenderer.invoke('kladde:window-is-maximized'),
+  setThemeBackground: (theme: 'light' | 'sepia' | 'dark'): Promise<void> =>
+    ipcRenderer.invoke('kladde:set-theme-bg', theme),
   onMaximizedChange: (listener: (maximized: boolean) => void): (() => void) => {
     const wrapped = (_e: unknown, maximized: boolean) => listener(Boolean(maximized));
     ipcRenderer.on('kladde:window-maximized', wrapped);

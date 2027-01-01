@@ -1,7 +1,43 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  screen,
+  shell,
+  type MenuItemConstructorOptions
+} from 'electron';
 import { startDesktopServer, type DesktopServerHandle } from './server.js';
+import { loadWindowState, saveWindowState, type WindowState } from './windowState.js';
+
+type ThemeMode = 'light' | 'sepia' | 'dark';
+
+const THEME_BACKGROUND_COLORS: Record<ThemeMode, string> = {
+  light: '#f3efe6',
+  sepia: '#e7dcc4',
+  dark: '#191816'
+};
+
+function resolveThemeBackgroundColor(theme: unknown): string {
+  if (theme === 'light' || theme === 'sepia' || theme === 'dark') {
+    return THEME_BACKGROUND_COLORS[theme];
+  }
+  return THEME_BACKGROUND_COLORS.light;
+}
+
+function readInitialThemeBackground(settingsPath: string): string {
+  try {
+    const raw = fs.readFileSync(settingsPath, 'utf-8');
+    const parsed = JSON.parse(raw) as { theme?: unknown };
+    return resolveThemeBackgroundColor(parsed?.theme);
+  } catch {
+    return THEME_BACKGROUND_COLORS.light;
+  }
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, '..', '..');
@@ -12,6 +48,8 @@ const PRELOAD_PATH = path.join(__dirname, 'preload.cjs');
 let serverHandle: DesktopServerHandle | null = null;
 let mainWindow: BrowserWindow | null = null;
 let isClosingServer = false;
+let currentSettingsPath: string | null = null;
+let currentWindowStatePath: string | null = null;
 
 function isExternalHttpUrl(rawUrl: string, serverOrigin: string): boolean {
   try {
@@ -27,14 +65,24 @@ function isExternalHttpUrl(rawUrl: string, serverOrigin: string): boolean {
 
 function createWindow(serverUrl: string): BrowserWindow {
   const serverOrigin = new URL(serverUrl).origin;
+  const userDataDir = app.getPath('userData');
+  const settingsPath = currentSettingsPath ?? path.join(userDataDir, 'app-settings.json');
+  const windowStatePath = currentWindowStatePath ?? path.join(userDataDir, 'window-state.json');
+  const displays = screen.getAllDisplays().map((d) => d.workArea);
+  const initialState = loadWindowState(windowStatePath, displays);
+  const backgroundColor = readInitialThemeBackground(settingsPath);
+
   const win = new BrowserWindow({
-    width: 1380,
-    height: 880,
+    width: initialState.width,
+    height: initialState.height,
+    ...(initialState.x !== undefined && initialState.y !== undefined
+      ? { x: initialState.x, y: initialState.y }
+      : {}),
     minWidth: 1024,
     minHeight: 680,
     title: 'Kladde',
     icon: ICON_PATH,
-    backgroundColor: '#f3efe6',
+    backgroundColor,
     frame: false,
     autoHideMenuBar: true,
     thickFrame: true,
@@ -46,6 +94,26 @@ function createWindow(serverUrl: string): BrowserWindow {
       additionalArguments: [`--kladde-version=${app.getVersion()}`]
     }
   });
+
+  let normalBounds: { x?: number; y?: number; width: number; height: number } = {
+    x: initialState.x,
+    y: initialState.y,
+    width: initialState.width,
+    height: initialState.height
+  };
+
+  const recordNormalBounds = () => {
+    if (win.isDestroyed() || win.isMaximized() || win.isMinimized() || win.isFullScreen()) {
+      return;
+    }
+    const bounds = win.getBounds();
+    normalBounds = {
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height
+    };
+  };
 
   win.setMenuBarVisibility(false);
   win.removeMenu();
@@ -100,6 +168,9 @@ function createWindow(serverUrl: string): BrowserWindow {
     }
   });
 
+  win.on('resize', recordNormalBounds);
+  win.on('move', recordNormalBounds);
+
   win.on('maximize', () => {
     if (!win.isDestroyed()) {
       win.webContents.send('kladde:window-maximized', true);
@@ -111,6 +182,33 @@ function createWindow(serverUrl: string): BrowserWindow {
       win.webContents.send('kladde:window-maximized', false);
     }
   });
+
+  win.on('close', () => {
+    if (win.isDestroyed()) return;
+    try {
+      const isMaximized = win.isMaximized();
+      const isMinimized = win.isMinimized();
+      const isFullScreen = win.isFullScreen();
+      if (!isMaximized && !isMinimized && !isFullScreen) {
+        recordNormalBounds();
+      }
+      const stateToSave: WindowState = {
+        ...(normalBounds.x !== undefined && normalBounds.y !== undefined
+          ? { x: normalBounds.x, y: normalBounds.y }
+          : {}),
+        width: normalBounds.width,
+        height: normalBounds.height,
+        isMaximized
+      };
+      saveWindowState(windowStatePath, stateToSave);
+    } catch (err) {
+      console.warn('[Kladde Desktop] Fensterposition konnte nicht gespeichert werden:', err);
+    }
+  });
+
+  if (initialState.isMaximized) {
+    win.maximize();
+  }
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (isExternalHttpUrl(url, serverOrigin) || url.startsWith('http://') || url.startsWith('https://')) {
@@ -241,6 +339,12 @@ function registerIpcHandlers(): void {
     return Boolean(BrowserWindow.fromWebContents(event.sender)?.isMaximized());
   });
 
+  ipcMain.handle('kladde:set-theme-bg', (event, theme: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.isDestroyed()) return;
+    win.setBackgroundColor(resolveThemeBackgroundColor(theme));
+  });
+
   ipcMain.handle('kladde:select-directory', async () => {
     const parent = BrowserWindow.getFocusedWindow() ?? mainWindow ?? undefined;
     const options: Electron.OpenDialogOptions = {
@@ -269,8 +373,13 @@ function registerIpcHandlers(): void {
 }
 
 async function bootstrap(): Promise<void> {
-  const settingsPath = path.join(app.getPath('userData'), 'app-settings.json');
+  const userDataDir = app.getPath('userData');
+  const settingsPath = path.join(userDataDir, 'app-settings.json');
+  const windowStatePath = path.join(userDataDir, 'window-state.json');
   const defaultProjectsDir = path.join(app.getPath('documents'), 'Kladde');
+
+  currentSettingsPath = settingsPath;
+  currentWindowStatePath = windowStatePath;
 
   // Set environment variables as early as possible in the main process
   process.env.KLADDE_SETTINGS_PATH = settingsPath;

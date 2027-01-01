@@ -8,6 +8,7 @@ interface KladdeDesktopBridge {
   version: string;
   selectDirectory: () => Promise<string | null>;
   openFolder: (dirPath: string) => Promise<void>;
+  setThemeBackground?: (theme: ThemeMode) => Promise<void>;
 }
 
 declare global {
@@ -121,7 +122,11 @@ export function SettingsModal() {
                   <select
                     className="select"
                     value={settings.theme}
-                    onChange={(e) => void updateSettings({ theme: e.target.value as ThemeMode })}
+                    onChange={(e) => {
+                      const nextTheme = e.target.value as ThemeMode;
+                      void updateSettings({ theme: nextTheme });
+                      void window.kladdeDesktop?.setThemeBackground?.(nextTheme);
+                    }}
                   >
                     <option value="light">Hell (Warmes Papier)</option>
                     <option value="sepia">Sepia (Buchdruck)</option>
@@ -493,7 +498,54 @@ export function SettingsModal() {
           )}
         </div>
 
-        <div className="modal-footer">
+        <div
+          className="modal-footer"
+          style={{
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap'
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '6px 10px',
+              fontSize: 12,
+              color: 'var(--text-secondary)'
+            }}
+            aria-label="Über Kladde"
+          >
+            <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Über Kladde</strong>
+            <span>
+              {window.kladdeDesktop?.version
+                ? window.kladdeDesktop.version.startsWith('v')
+                  ? window.kladdeDesktop.version
+                  : `v${window.kladdeDesktop.version}`
+                : 'v2.1'}
+            </span>
+            <span className="badge">
+              {window.kladdeDesktop?.isDesktop ? 'Desktop-App' : 'Web-App'}
+            </span>
+            <span>100 % lokal &amp; KI-frei</span>
+            <a
+              href="https://github.com/Thomas-bent/Kladde/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                color: 'var(--text-muted)',
+                textDecoration: 'none'
+              }}
+            >
+              Releases
+              <ExternalLink size={11} />
+            </a>
+          </div>
           <button className="btn btn-primary" onClick={() => setSettingsOpen(false)}>
             Fertig
           </button>
