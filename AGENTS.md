@@ -59,7 +59,7 @@ npm run build:shared; if ($LASTEXITCODE -eq 0) { npm run typecheck }; if ($LASTE
 - **Squash-Merge & Aufräumen:**
   - Auf GitHub ist `delete_branch_on_merge` aktiv — Remote-Branches verschwinden automatisch beim Merge.
   - Standard-Merge: `gh pr merge <nr> --squash --delete-branch`.
-  - Nach jedem Merge lokal aufräumen: `git checkout main`, `git pull --ff-only`, `git fetch --prune`, lokalen Branch mit `git branch -d <branch>` löschen.
+  - Nach jedem Merge lokal aufräumen: `git checkout main`, `git pull --ff-only`, `git fetch --prune`, lokalen Branch mit `git branch -d <branch>` löschen (meldet Git nach einem Squash-Merge „not fully merged“, nach bestätigtem `git pull --ff-only` mit `git branch -D <branch>` entfernen).
 - **GitHub-CLI:** `gh` und `git` nicht in derselben Shell-Zeile mischen; keine Tokens ausgeben oder loggen.
 - **Releases:**
   1. Version in `package.json` erhöhen und `CHANGELOG.md` aktualisieren (per PR auf `main`).
@@ -68,6 +68,20 @@ npm run build:shared; if ($LASTEXITCODE -eq 0) { npm run typecheck }; if ($LASTE
 
 ## 5. Swarm- & Parallel-Regeln
 
+- **Selbstständige Entscheidung (kein erneutes `/swarm` nötig):**
+  - Sobald in einer Konversation ein Swarm aktiv ist, entscheidet der Agent **selbstständig**, ob eine Aufgabe parallelisiert wird — der Nutzer muss nicht jedes Mal extra dazu auffordern.
+  - **Wann parallelisieren:** Nur bei größeren, klar trennbaren Arbeitspaketen (z. B. Feature-Runden mit mehreren unabhängigen Bereichen über `shared`/`server`/`client`/`desktop` oder paralleler Umsetzung + Verifikation).
+  - **Wann nicht parallelisieren:** Kleine Bugfixes, Doku-/Konfigurationsänderungen oder fokussierte Einzel-Tasks immer direkt erledigen — keine Worker für Kleinkram anlegen.
+  - *(In brandneuen Konversationen ohne aktiven Swarm darf ein neuer Swarm plattformseitig erst nach einmaligem `/swarm` gestartet werden; bis dahin bei Bedarf sparsam normale Subagents via `invoke_subagent` nutzen.)*
+- **Kleiner fester Rollen-Pool statt Wegwerf-Worker (max. 2–3 aktive Rollen):**
+  - **Niemals** pro Runde 4–5 neue Einmal-Worker erstellen und wieder beenden (`retired`-Flut vermeiden).
+  - Vor jedem `add` zuerst `swarm(action: "status")` prüfen und vorhandene `waiting`- oder `stopped`-Worker per `@<name>` auf dem Board wiederverwenden — schlafende `waiting`-Worker verbrauchen keine Tokens.
+  - Maximal **2–3 feste Arbeitsrollen** anlegen und dauerhaft weiterverwenden (plus ggf. ein vorhandener `monitor`), z. B.:
+    - `core` (`packages/shared`, `server`, `desktop`)
+    - `ui` (`client`)
+    - `verifier` (Read-only Review, Tests, QA — `workspace: "inherit"`)
+  - **Kein `kill` als Pause:** Feste Rollen-Worker nach Rundenende einfach in `waiting` ruhen lassen, statt sie zu killen und in der nächsten Runde neu zu erstellen. Nur echte Einmal-Helfer oder defekte Worker dauerhaft beenden (und erst nach Integration ihrer Änderungen).
+  - **Sauberer Start bei Wiederverwendung:** Wird ein bestehender `share`-Worker für eine neue Runde aufgeweckt, synchronisiert er seinen Arbeitsstand zuerst sauber auf das aktuelle `main`, bevor er neue Änderungen beginnt.
 - **Strikte Dateizuständigkeit:** Zwei parallele Worker bearbeiten niemals gleichzeitig dieselbe Datei.
 - **Keine Remote-Swarm-Branches:** Temporäre `swarm-*`-Branches bleiben rein lokal, werden **nie** auf `origin` gepusht und nach der Integration lokal gelöscht.
 - **Gebündelte Integration:** Eine Swarm-Runde landet als **ein** geprüfter Integrations-PR gegen `main` (grüne Tests, Typecheck, Build und CI).
