@@ -6,6 +6,7 @@ export * from './entities/entityMatcher.js';
 export * from './style/index.js';
 export * from './style/synonyms-de.js';
 export * from './style/wordFrequency.js';
+export * from './style/orthography.js';
 export * from './stats.js';
 export * from './sceneOps.js';
 export * from './sprint.js';
